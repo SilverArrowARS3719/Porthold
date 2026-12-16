@@ -1,0 +1,353 @@
+const HINTS = {
+  3000: "Next.js, React, a lot of Node apps",
+  3001: "Usual fallback for 3000",
+  4173: "Vite preview",
+  4200: "Angular",
+  4321: "Astro",
+  5000: "Flask. AirPlay on macOS often holds this.",
+  5173: "Vite",
+  5174: "Usual fallback for Vite",
+  5500: "Live Server",
+  8000: "Django and Python",
+  8080: "Generic web servers",
+  8888: "Jupyter",
+  9000: "PHP and other dev servers",
+};
+
+const STATUS = { free: "Free", "in-use": "In use", reserved: "Starting", occupied: "Taken" };
+const ROW = 30;
+
+const nextPort = document.querySelector("#next-port");
+const summary = document.querySelector("#summary");
+const viewport = document.querySelector("#viewport");
+const canvas = document.querySelector("#canvas");
+const rowsEl = document.querySelector("#rows");
+const filterInput = document.querySelector("#filter");
+const showAll = document.querySelector("#show-all");
+const showHeld = document.querySelector("#show-held");
+const events = document.querySelector("#events");
+const form = document.querySelector("#claim-form");
+const aiInput = document.querySelector("#ai");
+const projectInput = document.querySelector("#project");
+const portInput = document.querySelector("#port");
+const formNote = document.querySelector("#form-note");
+const installButton = document.querySelector("#install");
+const tabs = document.querySelector("#tabs");
+const ruleView = document.querySelector("#rule-view");
+const rulePath = document.querySelector("#rule-path");
+const repoLink = document.querySelector("#repo-link");
+const askDownload = document.querySelector("#ask-download");
+const askUse = document.querySelector("#ask-use");
+const askOther = document.querySelector("#ask-other");
+
+let rules = [];
+let activeRule = "grok";
+let state = null;
+let rows = [];
+let heldOnly = false;
+let paintQueued = false;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function when(iso) {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+}
+
+function note(text, kind) {
+  formNote.textContent = text || "";
+  formNote.className = `form-note${kind ? ` ${kind}` : ""}`;
+}
+
+function aiClass(name) {
+  const key = String(name || "").toLowerCase();
+  if (key === "grok build") return "grok";
+  if (key === "claude") return "claude";
+  if (key === "codex") return "codex";
+  return "";
+}
+
+function buildRows() {
+  if (!state) return;
+  const listening = new Set(state.listening || []);
+  const claims = state.claims || {};
+  const query = filterInput.value.trim().toLowerCase();
+  const next = [];
+  let free = 0;
+  let inUse = 0;
+  let reserved = 0;
+  let occupied = 0;
+  for (let port = state.portMin; port <= state.portMax; port += 1) {
+    const claim = claims[String(port)] || null;
+    const up = listening.has(port);
+    let status = "free";
+    if (claim && up) status = "in-use";
+    else if (claim) status = "reserved";
+    else if (up) status = "occupied";
+    if (status === "free") free += 1;
+    else if (status === "in-use") inUse += 1;
+    else if (status === "reserved") reserved += 1;
+    else occupied += 1;
+    if (heldOnly && status === "free") continue;
+    if (query) {
+      const hay = `${port} ${claim ? claim.ai : ""} ${claim ? claim.project : ""} ${STATUS[status]}`.toLowerCase();
+      if (!hay.includes(query)) continue;
+    }
+    next.push({ port, status, claim, url: `http://localhost:${port}` });
+  }
+  rows = next;
+  canvas.style.height = `${ROW + rows.length * ROW}px`;
+  summary.textContent = `${free} free · ${inUse} in use · ${reserved} starting · ${occupied} taken · showing ${rows.length}`;
+  paint();
+}
+
+function rowNode(item) {
+  const row = el("div", `grid row ${item.status}`);
+  const status = el("div", `status ${item.status}`);
+  status.append(el("i"), document.createTextNode(STATUS[item.status]));
+  const ai = el("div", `ai ${aiClass(item.claim?.ai)}`, item.claim ? item.claim.ai : "");
+  const projectText = item.claim
+    ? item.claim.project
+    : item.status === "occupied"
+      ? "Listening. Nobody logged this."
+      : HINTS[item.port] || "";
+  const project = el("div", item.claim ? "project" : "hint", projectText);
+  const since = el("div", "meta", item.claim ? when(item.claim.claimedAt) : "");
+  const actions = el("div", "actions");
+  if (item.status === "in-use") {
+    const open = el("a", "text-btn", "Open");
+    open.href = item.url;
+    open.target = "_blank";
+    open.rel = "noreferrer";
+    actions.append(open);
+  }
+  if (item.status === "occupied") {
+    const nameIt = el("button", "text-btn", "Name");
+    nameIt.type = "button";
+    nameIt.addEventListener("click", () => {
+      portInput.value = String(item.port);
+      projectInput.focus();
+    });
+    actions.append(nameIt);
+  }
+  if (item.claim) {
+    const clear = el("button", "text-btn", "Clear");
+    clear.type = "button";
+    clear.title = "Clears the log. Does not stop the server.";
+    clear.addEventListener("click", () => clearPort(item));
+    actions.append(clear);
+  }
+  row.append(el("div", "port", String(item.port)), status, ai, project, since, actions);
+  return row;
+}
+
+function paint() {
+  const height = viewport.clientHeight || 400;
+  const start = Math.max(0, Math.floor(Math.max(0, viewport.scrollTop - ROW) / ROW) - 8);
+  const end = Math.min(rows.length, Math.ceil((viewport.scrollTop + height) / ROW) + 12);
+  rowsEl.style.transform = `translateY(${start * ROW}px)`;
+  rowsEl.replaceChildren();
+  for (let index = start; index < end; index += 1) rowsEl.append(rowNode(rows[index]));
+}
+
+function schedulePaint() {
+  if (paintQueued) return;
+  paintQueued = true;
+  requestAnimationFrame(() => {
+    paintQueued = false;
+    paint();
+  });
+}
+
+function renderEvents(list) {
+  events.replaceChildren();
+  if (!list?.length) {
+    events.append(el("p", "empty", "Nothing logged yet."));
+    return;
+  }
+  for (const item of list) {
+    let text = item.detail || item.type;
+    if (item.type === "claimed") text = `${item.ai} logged ${item.port} for ${item.project}`;
+    else if (item.type === "released") text = `${item.ai} cleared ${item.port}`;
+    else if (item.type === "expired") {
+      text = item.detail === "Never started"
+        ? `${item.port} came back. ${item.project} never started.`
+        : `${item.port} came back. ${item.project} had stopped.`;
+    }
+    events.append(el("p", "event", `${text} · ${when(item.at)}`));
+  }
+}
+
+function fillAsks(repoUrl) {
+  const url = String(repoUrl || "").trim();
+  askDownload.textContent = url
+    ? `Download this GitHub repo and put it in the Applications folder in my home directory. Name the folder Porthold.\n${url}`
+    : "Download the Porthold GitHub repo and put it in the Applications folder in my home directory. Name the folder Porthold.";
+  askUse.textContent =
+    "Start Porthold from that folder with node server.js. Use Porthold before you start any local website. Claim a port, then start the server on that port. The sheet is http://127.0.0.1:24767.";
+  askOther.textContent =
+    "Use Porthold for localhost on this computer. Open http://127.0.0.1:24767. Claim a port before you start a dev server. The app folder is Applications/Porthold in the home directory.";
+  if (url) {
+    repoLink.hidden = false;
+    repoLink.href = url;
+    repoLink.textContent = url.replace(/^https?:\/\//, "");
+  } else {
+    repoLink.hidden = true;
+    repoLink.removeAttribute("href");
+    repoLink.textContent = "";
+  }
+}
+
+async function copyAsk(node, button) {
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText(node.textContent);
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Copy failed";
+  }
+  setTimeout(() => {
+    button.textContent = label;
+  }, 1200);
+}
+
+function render(next) {
+  state = next;
+  fillAsks(state.repoUrl);
+  nextPort.textContent = state.nextFree == null ? "Full" : String(state.nextFree);
+  buildRows();
+  renderEvents(state.events);
+}
+
+let drawn = "";
+
+async function refresh() {
+  const response = await fetch("/api/state", { cache: "no-store" });
+  if (!response.ok) throw new Error("Porthold did not answer.");
+  const next = await response.json();
+  const key = JSON.stringify(next);
+  if (key === drawn) return;
+  drawn = key;
+  render(next);
+}
+
+async function clearPort(item) {
+  note("");
+  const response = await fetch("/api/release", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ port: item.port, ai: item.claim.ai, force: true }),
+  });
+  const data = await response.json();
+  note(data.message || data.error, data.ok ? "ok" : "error");
+  drawn = "";
+  await refresh();
+}
+
+function renderRules() {
+  tabs.replaceChildren();
+  for (const rule of rules) {
+    const button = el("button", "", rule.installed ? `${rule.label} · installed` : rule.label);
+    button.type = "button";
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", rule.id === activeRule ? "true" : "false");
+    button.addEventListener("click", () => {
+      activeRule = rule.id;
+      renderRules();
+    });
+    tabs.append(button);
+  }
+  const current = rules.find((rule) => rule.id === activeRule) || rules[0];
+  if (!current) return;
+  ruleView.textContent = current.content.replace(/^---[\s\S]*?---\n+/, "");
+  rulePath.textContent = current.installed ? `Installed at ${current.file}` : `Will install at ${current.file}`;
+}
+
+async function loadRules() {
+  const response = await fetch("/api/rules", { cache: "no-store" });
+  const data = await response.json();
+  rules = data.rules || [];
+  renderRules();
+}
+
+function setHeld(next) {
+  heldOnly = next;
+  showAll.setAttribute("aria-pressed", next ? "false" : "true");
+  showHeld.setAttribute("aria-pressed", next ? "true" : "false");
+  viewport.scrollTop = 0;
+  buildRows();
+}
+
+document.querySelector("#copy-download").addEventListener("click", () => copyAsk(askDownload, document.querySelector("#copy-download")));
+document.querySelector("#copy-use").addEventListener("click", () => copyAsk(askUse, document.querySelector("#copy-use")));
+document.querySelector("#copy-other").addEventListener("click", () => copyAsk(askOther, document.querySelector("#copy-other")));
+fillAsks("");
+
+showAll.addEventListener("click", () => setHeld(false));
+showHeld.addEventListener("click", () => setHeld(true));
+filterInput.addEventListener("input", () => {
+  viewport.scrollTop = 0;
+  buildRows();
+});
+viewport.addEventListener("scroll", schedulePaint, { passive: true });
+window.addEventListener("resize", schedulePaint);
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  note("");
+  const project = projectInput.value.trim();
+  if (!project) {
+    note("Give it a project name.", "error");
+    projectInput.focus();
+    return;
+  }
+  const port = portInput.value.trim();
+  const response = await fetch("/api/claim", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ai: aiInput.value, project, port: port || undefined }),
+  });
+  const data = await response.json();
+  note(data.message || data.error, data.ok ? "ok" : "error");
+  if (data.ok) {
+    projectInput.value = "";
+    portInput.value = "";
+    drawn = "";
+    await refresh();
+    const index = rows.findIndex((item) => item.port === data.port);
+    if (index >= 0) viewport.scrollTop = index * ROW;
+  }
+});
+
+installButton.addEventListener("click", async () => {
+  installButton.disabled = true;
+  installButton.textContent = "Installing";
+  try {
+    const response = await fetch("/api/install-rules", { method: "POST" });
+    const data = await response.json();
+    if (!data.ok) throw new Error(data.error || "Install failed.");
+    rules = data.rules || [];
+    renderRules();
+    note("Rules are installed on this computer.", "ok");
+  } catch (error) {
+    note(error.message, "error");
+  } finally {
+    installButton.disabled = false;
+    installButton.textContent = "Install on this computer";
+  }
+});
+
+refresh().catch(() => {
+  summary.textContent = "Porthold isn't answering.";
+});
+loadRules().catch(() => {
+  ruleView.textContent = "Could not load the rules.";
+});
+setInterval(() => {
+  refresh().catch(() => {});
+}, 2000);

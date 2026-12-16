@@ -1,0 +1,14 @@
+{
+  "name": "porthold",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A per-computer sheet of localhost ports 3000-9999, so AI coding agents stop sharing one address.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "keepr": "node keepr.mjs"
+  }
+}

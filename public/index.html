@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Porthold</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <p class="mark">Porthold</p>
+      </div>
+      <p class="next" aria-live="polite">Next free <strong id="next-port">—</strong></p>
+      <label class="find">
+        <span>Find</span>
+        <input id="filter" type="search" placeholder="Port, AI, or project" autocomplete="off" />
+      </label>
+      <div class="view-toggle" role="group" aria-label="Which rows to show">
+        <button type="button" id="show-all" aria-pressed="true">All 3000–9999</button>
+        <button type="button" id="show-held" aria-pressed="false">Held only</button>
+      </div>
+    </header>
+
+    <div class="sheet" id="sheet">
+      <div class="viewport" id="viewport">
+        <div class="canvas" id="canvas">
+          <div class="grid head">
+            <div>Port</div>
+            <div>Status</div>
+            <div>AI</div>
+            <div>Project</div>
+            <div>Since</div>
+            <div></div>
+          </div>
+          <div id="rows"></div>
+        </div>
+      </div>
+    </div>
+
+    <section class="below">
+      <form id="claim-form">
+        <label>
+          <span>AI</span>
+          <select id="ai" name="ai">
+            <option>Grok Build</option>
+            <option>Claude</option>
+            <option>Codex</option>
+          </select>
+        </label>
+        <label>
+          <span>Project</span>
+          <input id="project" name="project" type="text" maxlength="80" placeholder="Project name" autocomplete="off" />
+        </label>
+        <label>
+          <span>Port</span>
+          <input id="port" name="port" inputmode="numeric" placeholder="Next free" autocomplete="off" />
+        </label>
+        <button class="primary" type="submit">Log it</button>
+      </form>
+      <p class="form-note" id="form-note" role="status"></p>
+      <p class="summary" id="summary"></p>
+
+      <section class="get" id="get">
+        <h2>Get it</h2>
+        <p class="lede">No installer. Ask the AI you already use.</p>
+        <p><a id="repo-link" hidden></a></p>
+        <div class="ask">
+          <span>1. Tell that AI</span>
+          <pre id="ask-download"></pre>
+          <button type="button" id="copy-download">Copy</button>
+        </div>
+        <div class="ask">
+          <span>2. Then tell that AI</span>
+          <pre id="ask-use"></pre>
+          <button type="button" id="copy-use">Copy</button>
+        </div>
+        <h2>Another AI on this computer</h2>
+        <p class="lede">You set this up with one AI. A different AI on this computer does not know yet. Hit Install on this computer, then tell that AI:</p>
+        <div class="ask">
+          <pre id="ask-other"></pre>
+          <button type="button" id="copy-other">Copy</button>
+        </div>
+      </section>
+
+      <details>
+        <summary>Recent</summary>
+        <div class="events" id="events"></div>
+      </details>
+
+      <details>
+        <summary>Rules for this computer</summary>
+        <p class="lede">Install once on this computer. Each computer keeps its own list. Nothing leaves the machine.</p>
+        <button class="primary" id="install" type="button">Install on this computer</button>
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <pre class="rule" id="rule-view"></pre>
+        <p class="path" id="rule-path"></p>
+      </details>
+    </section>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

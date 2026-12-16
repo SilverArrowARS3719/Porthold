@@ -1,0 +1,132 @@
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { PORTHOLD_PORT } from "./lib/constants.js";
+import { createRegistry } from "./lib/registry.js";
+import { installRules, rulesStatus } from "./lib/rules.js";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(root, "public");
+const registry = createRegistry(path.join(os.homedir(), ".local-host-keepr", "registry.json"));
+
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+};
+
+function send(res, status, body, type = "application/json; charset=utf-8") {
+  const payload = typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body);
+  res.writeHead(status, {
+    "Content-Type": type,
+    "Cache-Control": "no-store",
+  });
+  res.end(payload);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > 100_000) {
+        reject(Object.assign(new Error("That request is too large."), { status: 413 }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (!chunks.length) {
+        resolve({});
+        return;
+      }
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      } catch {
+        reject(Object.assign(new Error("Send JSON."), { status: 400 }));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function serveStatic(res, pathname) {
+  const rel = decodeURIComponent(pathname).replace(/^[/\\]+/, "");
+  const file = path.resolve(publicDir, rel || "index.html");
+  const rootPath = path.resolve(publicDir);
+  if (file !== rootPath && !file.startsWith(rootPath + path.sep)) {
+    send(res, 403, { ok: false, error: "Forbidden." });
+    return;
+  }
+  fs.readFile(file, (error, data) => {
+    if (error) {
+      send(res, 404, { ok: false, error: "Not found." });
+      return;
+    }
+    send(res, 200, data, types[path.extname(file)] || "application/octet-stream");
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", "http://127.0.0.1");
+  try {
+    if (req.method === "GET" && url.pathname === "/api/state") {
+      const result = await registry.snapshot();
+      send(res, 200, result.state);
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/rules") {
+      send(res, 200, { ok: true, rules: rulesStatus() });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/install-rules") {
+      const written = installRules();
+      send(res, 200, { ok: true, written, rules: rulesStatus() });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/claim") {
+      const body = await readBody(req);
+      const result = await registry.claim(body);
+      send(res, result.status, result.body);
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/release") {
+      const body = await readBody(req);
+      const result = await registry.release(body);
+      send(res, result.status, result.body);
+      return;
+    }
+    if (req.method === "GET") {
+      const pathname = url.pathname === "/" ? "/index.html" : url.pathname;
+      serveStatic(res, pathname);
+      return;
+    }
+    send(res, 405, { ok: false, error: "That action is not available." });
+  } catch (error) {
+    send(res, error.status || 500, { ok: false, error: error.status ? error.message : "Porthold hit a problem." });
+  }
+});
+
+server.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    console.error(
+      `Port ${PORTHOLD_PORT} is already in use. Porthold stays on ${PORTHOLD_PORT} so every rule points at the same place.`
+    );
+    process.exit(1);
+  }
+  console.error(error);
+  process.exit(1);
+});
+
+setInterval(() => {
+  registry.snapshot().catch(() => {});
+}, 3000);
+
+server.listen(PORTHOLD_PORT, "127.0.0.1", () => {
+  console.log(`Porthold   http://127.0.0.1:${PORTHOLD_PORT}`);
+});
