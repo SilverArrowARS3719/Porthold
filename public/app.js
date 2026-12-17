@@ -185,13 +185,17 @@ function renderEvents(list) {
 
 function fillAsks(repoUrl) {
   const url = String(repoUrl || "").trim();
-  askDownload.textContent = url
-    ? `Download this GitHub repo and put it in the Applications folder in my home directory. Name the folder Porthold.\n${url}`
-    : "Download the Porthold GitHub repo and put it in the Applications folder in my home directory. Name the folder Porthold.";
+  const download = [
+    "Download this GitHub repo.",
+    url,
+    "On a Mac, put it in the Applications folder in the home directory. Name the folder Porthold.",
+    "On Windows, put it in the Programs folder inside Local AppData. Name the folder Porthold.",
+  ].filter(Boolean).join("\n");
+  askDownload.textContent = download;
   askUse.textContent =
     "Start Porthold from that folder with node server.js. Use Porthold before you start any local website. Claim a port, then start the server on that port. The sheet is http://127.0.0.1:24767.";
   askOther.textContent =
-    "Use Porthold for localhost on this computer. Open http://127.0.0.1:24767. Claim a port before you start a dev server. The app folder is Applications/Porthold in the home directory.";
+    "Use Porthold for localhost on this computer. Open http://127.0.0.1:24767. Claim a port before you start a dev server. On a Mac the folder is Applications/Porthold in the home directory. On Windows the folder is Porthold in the Programs folder inside Local AppData.";
   if (url) {
     repoLink.hidden = false;
     repoLink.href = url;
