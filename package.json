@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "keepr": "node keepr.mjs"
+    "keepr": "node keepr.mjs",
+    "test": "node --test"
   }
 }

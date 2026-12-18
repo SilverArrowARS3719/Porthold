@@ -1,4 +1,5 @@
 import { PORTHOLD_PORT } from "./lib/constants.js";
+import { installWindowsApp } from "./launch.mjs";
 import { homePlace, installRules } from "./lib/rules.js";
 
 const base = `http://127.0.0.1:${PORTHOLD_PORT}`;
@@ -56,6 +57,10 @@ if (!command || command === "help") {
 if (command === "install") {
   const written = installRules();
   for (const item of written) console.log(`${item.label}  ${homePlace(item.file)}`);
+  if (process.platform === "win32") {
+    const app = await installWindowsApp();
+    if (app.ok) console.log("Start menu  Porthold");
+  }
   process.exit(0);
 }
 

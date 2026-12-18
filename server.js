@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PORTHOLD_PORT } from "./lib/constants.js";
 import { createRegistry } from "./lib/registry.js";
+import { installWindowsApp } from "./launch.mjs";
 import { installRules, rulesStatus } from "./lib/rules.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -86,7 +87,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/api/install-rules") {
       const written = installRules();
-      send(res, 200, { ok: true, written, rules: rulesStatus() });
+      const app = process.platform === "win32" ? await installWindowsApp() : { ok: false };
+      send(res, 200, { ok: true, written, app: app.ok, rules: rulesStatus() });
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/claim") {

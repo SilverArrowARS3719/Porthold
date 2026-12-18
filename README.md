@@ -2,15 +2,17 @@
 
 A sheet of localhost ports on one computer. Ports 3000 through 9999. Each computer keeps its own list. Nothing leaves the machine.
 
+The folder stays where you put it. On a Mac that is Applications/Porthold inside the home directory. On Windows that is Porthold inside the Programs folder in Local AppData.
+
 ## Put it on a computer
 
 Ask the AI you already use:
 
 ```
-Download this GitHub repo.
+Download this GitHub repo into the Porthold folder and leave it there.
 https://github.com/SilverArrowARS3719/Porthold
-On a Mac, put it in the Applications folder in the home directory. Name the folder Porthold.
-On Windows, put it in the Programs folder inside Local AppData. Name the folder Porthold.
+On a Mac, the folder is Applications/Porthold inside the home directory. It stays there.
+On Windows, the folder is Porthold inside the Programs folder in Local AppData. It stays there.
 ```
 
 Then:
@@ -20,6 +22,43 @@ Start Porthold from that folder with node server.js. Use Porthold before you sta
 ```
 
 Node 18 or newer is required. There is no installer.
+
+## Ports already in use
+
+On a new computer, ask each agent to log the ports it already has.
+
+```
+Porthold is now on this computer. You are Grok Build.
+Log every localhost port you are already using, from 3000 through 9999.
+For each port, claim it with your name, the project name, and the port number.
+From the Porthold folder, run:
+node keepr.mjs claim --ai "Grok Build" --project "PROJECT NAME" --port PORT
+On a Mac, the Porthold folder is Applications/Porthold in the home directory, and it stays there.
+On Windows, the Porthold folder is Porthold in the Programs folder inside Local AppData, and it stays there.
+Do not show the home directory, Local AppData, or the user name.
+```
+
+```
+Porthold is now on this computer. You are Claude.
+Log every localhost port you are already using, from 3000 through 9999.
+For each port, claim it with your name, the project name, and the port number.
+From the Porthold folder, run:
+node keepr.mjs claim --ai "Claude" --project "PROJECT NAME" --port PORT
+On a Mac, the Porthold folder is Applications/Porthold in the home directory, and it stays there.
+On Windows, the Porthold folder is Porthold in the Programs folder inside Local AppData, and it stays there.
+Do not show the home directory, Local AppData, or the user name.
+```
+
+```
+Porthold is now on this computer. You are Codex.
+Log every localhost port you are already using, from 3000 through 9999.
+For each port, claim it with your name, the project name, and the port number.
+From the Porthold folder, run:
+node keepr.mjs claim --ai "Codex" --project "PROJECT NAME" --port PORT
+On a Mac, the Porthold folder is Applications/Porthold in the home directory, and it stays there.
+On Windows, the Porthold folder is Porthold in the Programs folder inside Local AppData, and it stays there.
+Do not show the home directory, Local AppData, or the user name.
+```
 
 ## Another AI on the same computer
 

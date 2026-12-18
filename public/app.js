@@ -39,6 +39,7 @@ const repoLink = document.querySelector("#repo-link");
 const askDownload = document.querySelector("#ask-download");
 const askUse = document.querySelector("#ask-use");
 const askOther = document.querySelector("#ask-other");
+const existingAsks = document.querySelector("#existing-asks");
 
 let rules = [];
 let activeRule = "grok";
@@ -183,19 +184,31 @@ function renderEvents(list) {
   }
 }
 
-function fillAsks(repoUrl) {
-  const url = String(repoUrl || "").trim();
-  const download = [
-    "Download this GitHub repo.",
-    url,
-    "On a Mac, put it in the Applications folder in the home directory. Name the folder Porthold.",
-    "On Windows, put it in the Programs folder inside Local AppData. Name the folder Porthold.",
-  ].filter(Boolean).join("\n");
-  askDownload.textContent = download;
-  askUse.textContent =
-    "Start Porthold from that folder with node server.js. Use Porthold before you start any local website. Claim a port, then start the server on that port. The sheet is http://127.0.0.1:24767.";
-  askOther.textContent =
-    "Use Porthold for localhost on this computer. Open http://127.0.0.1:24767. Claim a port before you start a dev server. On a Mac the folder is Applications/Porthold in the home directory. On Windows the folder is Porthold in the Programs folder inside Local AppData.";
+let existingDrawn = "";
+
+function renderExisting(list) {
+  const key = JSON.stringify(list || []);
+  if (key === existingDrawn) return;
+  existingDrawn = key;
+  existingAsks.replaceChildren();
+  for (const item of list || []) {
+    const wrap = el("div", "ask");
+    const pre = el("pre", "", item.text);
+    const button = el("button", "", "Copy");
+    button.type = "button";
+    button.addEventListener("click", () => copyAsk(pre, button));
+    wrap.append(el("span", "", item.ai), pre, button);
+    existingAsks.append(wrap);
+  }
+}
+
+function fillAsks(next) {
+  const setup = next?.setup || {};
+  const url = String(next?.repoUrl || "").trim();
+  askDownload.textContent = setup.download || "";
+  askUse.textContent = setup.use || "";
+  askOther.textContent = setup.other || "";
+  renderExisting(setup.existing);
   if (url) {
     repoLink.hidden = false;
     repoLink.href = url;
@@ -222,7 +235,7 @@ async function copyAsk(node, button) {
 
 function render(next) {
   state = next;
-  fillAsks(state.repoUrl);
+  fillAsks(state);
   nextPort.textContent = state.nextFree == null ? "Full" : String(state.nextFree);
   buildRows();
   renderEvents(state.events);
@@ -290,7 +303,7 @@ function setHeld(next) {
 document.querySelector("#copy-download").addEventListener("click", () => copyAsk(askDownload, document.querySelector("#copy-download")));
 document.querySelector("#copy-use").addEventListener("click", () => copyAsk(askUse, document.querySelector("#copy-use")));
 document.querySelector("#copy-other").addEventListener("click", () => copyAsk(askOther, document.querySelector("#copy-other")));
-fillAsks("");
+fillAsks(null);
 
 showAll.addEventListener("click", () => setHeld(false));
 showHeld.addEventListener("click", () => setHeld(true));
@@ -337,7 +350,7 @@ installButton.addEventListener("click", async () => {
     if (!data.ok) throw new Error(data.error || "Install failed.");
     rules = data.rules || [];
     renderRules();
-    note("Rules are installed on this computer.", "ok");
+    note(data.app ? "Rules are installed on this computer. Porthold is in the Start menu." : "Rules are installed on this computer.", "ok");
   } catch (error) {
     note(error.message, "error");
   } finally {
