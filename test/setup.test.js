@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { copyApp, nodeReady } from "../lib/install.js";
 import { homePlace, ruleDocuments } from "../lib/rules.js";
 import {
   AGENTS,
@@ -71,6 +72,7 @@ test("the download instructions name both permanent folders", () => {
   assert.match(download, /stays there/);
   assert.match(download, /Programs folder in Local AppData/);
   assert.match(download, /https:\/\/github\.com\/SilverArrowARS3719\/Porthold/);
+  assert.match(download, /node keepr\.mjs setup/);
   assert.equal(readme.includes(download), true);
   assert.equal(readme.includes(usePrompt()), true);
   assert.equal(readme.includes(otherAgentPrompt()), true);
@@ -90,6 +92,29 @@ test("a new computer asks every current agent to log ports it already has", () =
     assert.equal(prompt.includes(localAppData), false);
   }
   assert.match(page, /setup\.existing/);
+});
+
+test("setup refuses an old Node and copies the app files it needs", () => {
+  assert.equal(nodeReady("16.20.0"), false);
+  assert.equal(nodeReady("18.0.0"), true);
+  const source = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-src-"));
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-dest-"));
+  try {
+    for (const name of ["server.js", "keepr.mjs", "launch.mjs", "open.vbs", "serve.vbs", "package.json", "README.md"]) {
+      fs.writeFileSync(path.join(source, name), name);
+    }
+    fs.mkdirSync(path.join(source, "lib"));
+    fs.mkdirSync(path.join(source, "public"));
+    fs.writeFileSync(path.join(source, "lib", "setup.js"), "setup");
+    fs.writeFileSync(path.join(source, "public", "index.html"), "page");
+    assert.equal(copyApp(source, dest), true);
+    assert.equal(fs.readFileSync(path.join(dest, "server.js"), "utf8"), "server.js");
+    assert.equal(fs.readFileSync(path.join(dest, "lib", "setup.js"), "utf8"), "setup");
+    assert.equal(copyApp(dest, dest), false);
+  } finally {
+    fs.rmSync(source, { recursive: true, force: true });
+    fs.rmSync(dest, { recursive: true, force: true });
+  }
 });
 
 test("installed rules tell each agent to log existing ports and hide personal paths", () => {

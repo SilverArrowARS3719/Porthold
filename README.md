@@ -13,15 +13,17 @@ Download this GitHub repo into the Porthold folder and leave it there.
 https://github.com/SilverArrowARS3719/Porthold
 On a Mac, the folder is Applications/Porthold inside the home directory. It stays there.
 On Windows, the folder is Porthold inside the Programs folder in Local AppData. It stays there.
+Then run this in that folder:
+node keepr.mjs setup
 ```
 
 Then:
 
 ```
-Start Porthold from that folder with node server.js. Use Porthold before you start any local website. Claim a port, then start the server on that port. The sheet is http://127.0.0.1:24767.
+Run node keepr.mjs setup in the Porthold folder. That installs the app, starts it, and keeps it on this computer. Use Porthold before you start any local website. Claim a port, then start the server on that port. The sheet is http://127.0.0.1:24767.
 ```
 
-Node 18 or newer is required. There is no installer.
+Node 18 or newer is required. Setup is one command.
 
 ## Ports already in use
 

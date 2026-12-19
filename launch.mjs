@@ -42,7 +42,7 @@ async function isUp() {
   }
 }
 
-async function ensureServer(folder) {
+export async function ensureServer(folder) {
   if (await isUp()) return;
   const child = spawn(process.execPath, ["server.js"], {
     cwd: folder,
@@ -58,7 +58,7 @@ async function ensureServer(folder) {
   throw new Error("Porthold did not start.");
 }
 
-function openWindow() {
+export function openWindow() {
   const browser = browserCandidates()[0];
   if (process.platform === "win32" && browser) {
     const child = spawn(browser, [`--app=${page}`], { detached: true, stdio: "ignore", windowsHide: true });
@@ -76,10 +76,8 @@ function openWindow() {
   spawn("xdg-open", [page], { detached: true, stdio: "ignore" }).unref();
 }
 
-export async function installWindowsApp() {
-  if (process.platform !== "win32") return { ok: false, skipped: true };
+async function writeShortcut(shortcut, scriptName) {
   const folder = appFolder();
-  const shortcut = path.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs", "Porthold.lnk");
   const script = `
 $shell = New-Object -ComObject WScript.Shell
 $lnk = $shell.CreateShortcut($env:PORTHOLD_LNK)
@@ -90,6 +88,27 @@ $lnk.WindowStyle = 7
 $lnk.Description = 'Porthold'
 $lnk.IconLocation = $env:PORTHOLD_ICO
 $lnk.Save()
+`;
+  await execFileAsync("powershell.exe", ["-NoProfile", "-Command", script], {
+    env: {
+      ...process.env,
+      PORTHOLD_LNK: shortcut,
+      PORTHOLD_VBS: path.join(folder, scriptName),
+      PORTHOLD_HOME: folder,
+      PORTHOLD_ICO: path.join(folder, "public", "porthold.ico"),
+    },
+  });
+}
+
+export async function installWindowsApp() {
+  if (process.platform !== "win32") return { ok: false, skipped: true };
+  const shortcut = path.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs", "Porthold.lnk");
+  await writeShortcut(shortcut, "open.vbs");
+  const startupDir = path.join(process.env.APPDATA || "", "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
+  const { mkdirSync } = await import("node:fs");
+  mkdirSync(startupDir, { recursive: true });
+  await writeShortcut(path.join(startupDir, "Porthold.lnk"), "serve.vbs");
+  const pin = `
 $apps = New-Object -ComObject Shell.Application
 $programs = $apps.Namespace((Split-Path $env:PORTHOLD_LNK))
 $item = $programs.ParseName((Split-Path $env:PORTHOLD_LNK -Leaf))
@@ -100,14 +119,8 @@ if ($item) {
   }
 }
 `;
-  await execFileAsync("powershell.exe", ["-NoProfile", "-Command", script], {
-    env: {
-      ...process.env,
-      PORTHOLD_LNK: shortcut,
-      PORTHOLD_VBS: path.join(folder, "open.vbs"),
-      PORTHOLD_HOME: folder,
-      PORTHOLD_ICO: path.join(folder, "public", "porthold.ico"),
-    },
+  await execFileAsync("powershell.exe", ["-NoProfile", "-Command", pin], {
+    env: { ...process.env, PORTHOLD_LNK: shortcut },
   });
   return { ok: true, shortcut };
 }
@@ -115,5 +128,5 @@ if ($item) {
 const launchedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (launchedDirectly) {
   await ensureServer(here);
-  openWindow();
+  if (!process.argv.includes("--serve")) openWindow();
 }

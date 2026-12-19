@@ -1,5 +1,8 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { PORTHOLD_PORT } from "./lib/constants.js";
 import { installWindowsApp } from "./launch.mjs";
+import { setup } from "./lib/install.js";
 import { homePlace, installRules } from "./lib/rules.js";
 
 const base = `http://127.0.0.1:${PORTHOLD_PORT}`;
@@ -30,6 +33,7 @@ function help() {
   node keepr.mjs release --ai "Claude" --port 5173
   node keepr.mjs status
   node keepr.mjs install
+  node keepr.mjs setup
 `);
 }
 
@@ -52,6 +56,26 @@ const command = parsed._[0];
 if (!command || command === "help") {
   help();
   process.exit(command ? 0 : 1);
+}
+
+if (command === "setup") {
+  try {
+    const result = await setup({
+      source: path.dirname(fileURLToPath(import.meta.url)),
+      open: !parsed["no-open"],
+    });
+    console.log("Porthold is installed and stays on this computer.");
+    console.log(`The sheet is ${base}`);
+    console.log("Ask each agent to log the ports it already has:");
+    for (const prompt of result.prompts) {
+      console.log("");
+      console.log(prompt);
+    }
+    process.exit(0);
+  } catch (error) {
+    console.error(error.message || "Porthold could not be installed.");
+    process.exit(1);
+  }
 }
 
 if (command === "install") {
