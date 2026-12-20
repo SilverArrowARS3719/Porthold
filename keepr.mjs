@@ -3,7 +3,10 @@ import { fileURLToPath } from "node:url";
 import { PORTHOLD_PORT } from "./lib/constants.js";
 import { installWindowsApp } from "./launch.mjs";
 import { setup } from "./lib/install.js";
+import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
+import { logOpenPorts } from "./lib/log.js";
 import { homePlace, installRules } from "./lib/rules.js";
+import { askAgentsPrompt } from "./lib/setup.js";
 
 const base = `http://127.0.0.1:${PORTHOLD_PORT}`;
 
@@ -32,8 +35,9 @@ function help() {
   node keepr.mjs claim --ai "Claude" --project "Name" --path "/path/to/project"
   node keepr.mjs release --ai "Claude" --port 5173
   node keepr.mjs status
-  node keepr.mjs install
-  node keepr.mjs setup
+  node keepr.mjs install --ai "Grok Build" --also "Claude"
+  node keepr.mjs setup --ai "Grok Build" --also "Claude"
+  node keepr.mjs log
 `);
 }
 
@@ -63,13 +67,22 @@ if (command === "setup") {
     const result = await setup({
       source: path.dirname(fileURLToPath(import.meta.url)),
       open: !parsed["no-open"],
+      ai: parsed.ai,
+      also: parsed.also,
     });
     console.log("Porthold is installed and stays on this computer.");
     console.log(`The sheet is ${base}`);
-    console.log("Ask each agent to log the ports it already has:");
-    for (const prompt of result.prompts) {
+    if (!result.asked) {
       console.log("");
-      console.log(prompt);
+      console.log(result.ask);
+      process.exit(0);
+    }
+    console.log(`Rules are installed for ${result.agents.join(", ")}.`);
+    if (result.logged.length) {
+      console.log("Ports already in use:");
+      for (const row of result.logged) console.log(`${row.port}  ${row.ai}  ${row.project}`);
+    } else {
+      console.log("No open port could be matched to an agent yet.");
     }
     process.exit(0);
   } catch (error) {
@@ -79,13 +92,32 @@ if (command === "setup") {
 }
 
 if (command === "install") {
-  const written = installRules();
+  const agents = parsed.ai || parsed.also
+    ? saveAgents([...loadAgents(), ...parseAgents([parsed.ai, parsed.also].filter(Boolean))])
+    : loadAgents();
+  if (!agents.length) {
+    console.log(askAgentsPrompt(parsed.ai || "YOUR NAME"));
+    process.exit(1);
+  }
+  const written = installRules(agents);
   for (const item of written) console.log(`${item.label}  ${homePlace(item.file)}`);
   if (process.platform === "win32") {
     const app = await installWindowsApp();
     if (app.ok) console.log("Start menu  Porthold");
   }
   process.exit(0);
+}
+
+if (command === "log") {
+  try {
+    const result = await logOpenPorts(loadAgents());
+    if (!result.logged.length) console.log("No open port could be matched to an agent.");
+    for (const row of result.logged) console.log(`${row.port}  ${row.ai}  ${row.project}`);
+    process.exit(0);
+  } catch (error) {
+    console.error(error.message || "Porthold could not log the open ports.");
+    process.exit(1);
+  }
 }
 
 if (command === "status") {

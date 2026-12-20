@@ -123,6 +123,7 @@ test("installed rules tell each agent to log existing ports and hide personal pa
   for (const doc of docs) {
     assert.match(doc.content, /already using/);
     assert.match(doc.content, /stays there/);
+    assert.match(doc.content, /which other coding agents/);
     assert.equal(doc.content.includes(existingPortsPrompt(doc.label)), true);
     assert.equal(doc.content.includes(os.homedir()), false);
     assert.equal(/[A-Za-z]:\\Users\\/.test(doc.content), false);
@@ -130,4 +131,13 @@ test("installed rules tell each agent to log existing ports and hide personal pa
     assert.equal(homePlace(doc.file).startsWith("~/"), true);
     assert.equal(homePlace(doc.file).includes(path.basename(os.homedir())), false);
   }
+});
+
+test("setup installs a rule only for the agents that were named", () => {
+  const docs = ruleDocuments(["Claude", "Gemini"]);
+  assert.deepEqual(docs.map((doc) => doc.label), ["Claude", "Gemini"]);
+  assert.match(docs[0].content, /setup --ai "Claude"/);
+  assert.match(docs[1].content, /setup --ai "Gemini"/);
+  assert.equal(homePlace(docs[1].file).startsWith("~/"), true);
+  assert.equal(docs[1].content.includes(os.homedir()), false);
 });

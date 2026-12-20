@@ -81,7 +81,7 @@
         <p class="lede">On a new computer, ask each agent to log the ports it already has.</p>
         <div id="existing-asks"></div>
         <h2>Another AI on this computer</h2>
-        <p class="lede">You set this up with one AI. A different AI on this computer does not know yet. Hit Install on this computer, then tell that AI:</p>
+        <p class="lede">Choose the agents used on this computer, then install. That writes a rule for each one you pick.</p>
         <div class="ask">
           <pre id="ask-other"></pre>
           <button type="button" id="copy-other">Copy</button>
@@ -95,7 +95,16 @@
 
       <details>
         <summary>Rules for this computer</summary>
-        <p class="lede">Install once on this computer. Each computer keeps its own list. Nothing leaves the machine.</p>
+        <p class="lede">Install once on this computer. Each computer keeps its own list. Nothing leaves the machine. Pick every agent that should get a rule.</p>
+        <div class="agents" id="agent-picks">
+          <label><input type="checkbox" value="Grok Build" /> Grok Build</label>
+          <label><input type="checkbox" value="Claude" /> Claude</label>
+          <label><input type="checkbox" value="Codex" /> Codex</label>
+          <label class="other-agent">
+            <span>Another agent</span>
+            <input id="other-agent" type="text" maxlength="40" placeholder="Name" autocomplete="off" />
+          </label>
+        </div>
         <button class="primary" id="install" type="button">Install on this computer</button>
         <div class="tabs" id="tabs" role="tablist"></div>
         <pre class="rule" id="rule-view"></pre>

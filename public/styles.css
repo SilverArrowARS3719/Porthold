@@ -186,6 +186,11 @@ summary { cursor: pointer; letter-spacing: 0.12em; text-transform: uppercase; fo
 }
 .path { margin-top: 0.4rem; font-family: Consolas, ui-monospace, monospace; font-size: 0.8rem; word-break: break-all; }
 #install { margin-top: 0.5rem; }
+.agents { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; align-items: end; margin-top: 0.6rem; }
+.agents label { display: flex; gap: 0.35rem; align-items: center; color: #f3ecdf; }
+.agents .other-agent { display: grid; gap: 0.2rem; }
+.agents .other-agent span { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a39888; }
+#other-agent { width: 10rem; color: #f3ecdf; background: transparent; border: 1px solid #3a342c; padding: 0.25rem 0.4rem; }
 
 @media (max-width: 860px) {
   .bar { flex-wrap: wrap; }

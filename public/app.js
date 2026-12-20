@@ -83,8 +83,10 @@ function buildRows() {
   let inUse = 0;
   let reserved = 0;
   let occupied = 0;
+  const owners = new Map((state.owners || []).map((row) => [row.port, row]));
   for (let port = state.portMin; port <= state.portMax; port += 1) {
     const claim = claims[String(port)] || null;
+    const owner = owners.get(port) || null;
     const up = listening.has(port);
     let status = "free";
     if (claim && up) status = "in-use";
@@ -96,10 +98,10 @@ function buildRows() {
     else occupied += 1;
     if (heldOnly && status === "free") continue;
     if (query) {
-      const hay = `${port} ${claim ? claim.ai : ""} ${claim ? claim.project : ""} ${STATUS[status]}`.toLowerCase();
+      const hay = `${port} ${claim ? claim.ai : owner?.ai || ""} ${claim ? claim.project : owner?.project || owner?.purpose || ""} ${STATUS[status]}`.toLowerCase();
       if (!hay.includes(query)) continue;
     }
-    next.push({ port, status, claim, url: `http://localhost:${port}` });
+    next.push({ port, status, claim, owner, url: `http://localhost:${port}` });
   }
   rows = next;
   canvas.style.height = `${ROW + rows.length * ROW}px`;
@@ -111,11 +113,12 @@ function rowNode(item) {
   const row = el("div", `grid row ${item.status}`);
   const status = el("div", `status ${item.status}`);
   status.append(el("i"), document.createTextNode(STATUS[item.status]));
-  const ai = el("div", `ai ${aiClass(item.claim?.ai)}`, item.claim ? item.claim.ai : "");
+  const seenAi = item.claim?.ai || item.owner?.ai || "";
+  const ai = el("div", `ai ${aiClass(seenAi)}`, seenAi);
   const projectText = item.claim
     ? item.claim.project
     : item.status === "occupied"
-      ? "Listening. Nobody logged this."
+      ? item.owner?.project || item.owner?.purpose || "Listening. Nobody logged this."
       : HINTS[item.port] || "";
   const project = el("div", item.claim ? "project" : "hint", projectText);
   const since = el("div", "meta", item.claim ? when(item.claim.claimedAt) : "");
@@ -202,8 +205,31 @@ function renderExisting(list) {
   }
 }
 
+function chosenAgents() {
+  const names = [...document.querySelectorAll("#agent-picks input[type=checkbox]:checked")].map((box) => box.value);
+  const other = document.querySelector("#other-agent")?.value.trim();
+  if (other) names.push(other);
+  return names;
+}
+
+let picksReady = false;
+
+function fillAgentPicks(agents) {
+  const saved = new Set(agents || []);
+  if (picksReady || !saved.size) return;
+  picksReady = true;
+  for (const box of document.querySelectorAll("#agent-picks input[type=checkbox]")) {
+    box.checked = saved.has(box.value);
+  }
+  const known = new Set(["Grok Build", "Claude", "Codex"]);
+  const extra = [...saved].filter((name) => !known.has(name));
+  const other = document.querySelector("#other-agent");
+  if (other && extra.length) other.value = extra.join(", ");
+}
+
 function fillAsks(next) {
   const setup = next?.setup || {};
+  fillAgentPicks(next?.agents);
   const url = String(next?.repoUrl || "").trim();
   askDownload.textContent = setup.download || "";
   askUse.textContent = setup.use || "";
@@ -345,12 +371,20 @@ installButton.addEventListener("click", async () => {
   installButton.disabled = true;
   installButton.textContent = "Installing";
   try {
-    const response = await fetch("/api/install-rules", { method: "POST" });
+    const agents = chosenAgents();
+    if (!agents.length) throw new Error("Choose which agents use this computer.");
+    const response = await fetch("/api/install-rules", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ agents }),
+    });
     const data = await response.json();
     if (!data.ok) throw new Error(data.error || "Install failed.");
     rules = data.rules || [];
     renderRules();
-    note(data.app ? "Rules are installed on this computer. Porthold is in the Start menu." : "Rules are installed on this computer.", "ok");
+    const logged = (data.logged || []).length;
+    const installed = data.app ? "Rules are installed on this computer. Porthold is in the Start menu." : "Rules are installed on this computer.";
+    note(logged ? `${installed} Logged ${logged} port${logged === 1 ? "" : "s"} already in use.` : installed, "ok");
   } catch (error) {
     note(error.message, "error");
   } finally {

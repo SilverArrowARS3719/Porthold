@@ -42,6 +42,36 @@ async function isUp() {
   }
 }
 
+async function listenerPid() {
+  const args = process.platform === "win32" ? ["-ano", "-p", "tcp"] : ["-an", "-p", "tcp"];
+  const { stdout } = await execFileAsync("netstat", args, { timeout: 8000, windowsHide: true, maxBuffer: 8 * 1024 * 1024 });
+  for (const line of stdout.split(/\r?\n/)) {
+    if (!/LISTEN/i.test(line) || !line.includes(String(PORTHOLD_PORT))) continue;
+    const parts = line.trim().split(/\s+/);
+    const pid = Number(parts[parts.length - 1]);
+    if (Number.isInteger(pid) && pid > 0) return pid;
+  }
+  return 0;
+}
+
+export async function restartServer(folder) {
+  if (await isUp()) {
+    const pid = await listenerPid();
+    if (pid) {
+      try {
+        process.kill(pid);
+      } catch {
+        // The old sheet can stay up if this process cannot stop it.
+      }
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        if (!(await isUp())) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+  }
+  await ensureServer(folder);
+}
+
 export async function ensureServer(folder) {
   if (await isUp()) return;
   const child = spawn(process.execPath, ["server.js"], {

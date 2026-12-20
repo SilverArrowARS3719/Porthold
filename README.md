@@ -13,14 +13,15 @@ Download this GitHub repo into the Porthold folder and leave it there.
 https://github.com/SilverArrowARS3719/Porthold
 On a Mac, the folder is Applications/Porthold inside the home directory. It stays there.
 On Windows, the folder is Porthold inside the Programs folder in Local AppData. It stays there.
+Ask the user which other coding agents they use on this computer.
 Then run this in that folder:
-node keepr.mjs setup
+node keepr.mjs setup --ai "YOUR NAME" --also "OTHER AGENT, OTHER AGENT"
 ```
 
 Then:
 
 ```
-Run node keepr.mjs setup in the Porthold folder. That installs the app, starts it, and keeps it on this computer. Use Porthold before you start any local website. Claim a port, then start the server on that port. The sheet is http://127.0.0.1:24767.
+Ask which other coding agents are used on this computer. Then run node keepr.mjs setup --ai "YOUR NAME" --also "OTHER AGENT" in the Porthold folder. That installs the app, writes rules for those agents, logs ports already in use, and keeps Porthold on this computer. Claim a port before you start any local website. The sheet is http://127.0.0.1:24767.
 ```
 
 Node 18 or newer is required. Setup is one command.
@@ -64,7 +65,7 @@ Do not show the home directory, Local AppData, or the user name.
 
 ## Another AI on the same computer
 
-Open http://127.0.0.1:24767 and choose **Install on this computer**. That teaches Grok Build, Claude, and Codex on this computer only. Then tell the other AI:
+Open http://127.0.0.1:24767, choose the agents used on this computer, and choose **Install on this computer**. That writes a rule for each agent you pick, on this computer only. Then tell the other AI:
 
 ```
 Use Porthold for localhost on this computer. Open http://127.0.0.1:24767. Claim a port before you start a dev server. On a Mac the folder is Applications/Porthold in the home directory. On Windows the folder is Porthold in the Programs folder inside Local AppData.
