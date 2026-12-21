@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { copyApp, nodeReady } from "../lib/install.js";
+import { browserCandidates } from "../launch.mjs";
 import { homePlace, ruleDocuments } from "../lib/rules.js";
 import {
   AGENTS,
@@ -30,6 +31,13 @@ test("a PC keeps Porthold in the per-user Programs folder", () => {
   const folder = permanentFolder({ platform: "win32", home, localAppData });
   assert.equal(folder, path.join(localAppData, "Programs", "Porthold"));
   assert.equal(path.basename(path.dirname(folder)), "Programs");
+});
+
+test("Linux is not treated as a Mac", () => {
+  assert.throws(
+    () => permanentFolder({ platform: "linux", home: "/home/ubuntu", localAppData: "" }),
+    /Mac or a Windows PC/,
+  );
 });
 
 test("the permanent folder is the same every time and is not a download or temp folder", () => {
@@ -73,7 +81,14 @@ test("the download instructions name both permanent folders", () => {
   assert.match(download, /Programs folder in Local AppData/);
   assert.match(download, /https:\/\/github\.com\/SilverArrowARS3719\/Porthold/);
   assert.match(download, /node keepr\.mjs setup/);
+  assert.match(download, /another machine, stop/);
+  assert.match(download, /write it with ~/);
+  assert.equal(download.includes("Do not show the home directory"), false);
   assert.equal(readme.includes(download), true);
+  assert.match(readme, /bash install\.sh/);
+  assert.match(readme, /install\.ps1/);
+  assert.equal(fs.existsSync(new URL("../install.sh", import.meta.url)), true);
+  assert.equal(fs.existsSync(new URL("../install.ps1", import.meta.url)), true);
   assert.equal(readme.includes(usePrompt()), true);
   assert.equal(readme.includes(otherAgentPrompt()), true);
 });
@@ -94,13 +109,31 @@ test("a new computer asks every current agent to log ports it already has", () =
   assert.match(page, /setup\.existing/);
 });
 
+test("Porthold opens with the browser already on the computer and does not use Electron", () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const launch = fs.readFileSync(new URL("../launch.mjs", import.meta.url), "utf8");
+  assert.equal(pkg.dependencies, undefined);
+  assert.equal(JSON.stringify(pkg).toLowerCase().includes("electron"), false);
+  assert.equal(launch.toLowerCase().includes("electron"), false);
+  assert.match(readme, /does not use Electron/);
+  const edge = path.join("C:", "Program Files (x86)", "Microsoft", "Edge", "Application", "msedge.exe");
+  const chrome = path.join("C:", "Program Files", "Google", "Chrome", "Application", "chrome.exe");
+  const found = browserCandidates({
+    localAppData: "",
+    programFiles: path.join("C:", "Program Files"),
+    programFilesX86: path.join("C:", "Program Files (x86)"),
+    exists: (file) => file === edge || file === chrome,
+  });
+  assert.equal(found[0], edge);
+});
+
 test("setup refuses an old Node and copies the app files it needs", () => {
   assert.equal(nodeReady("16.20.0"), false);
   assert.equal(nodeReady("18.0.0"), true);
   const source = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-src-"));
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-dest-"));
   try {
-    for (const name of ["server.js", "keepr.mjs", "launch.mjs", "open.vbs", "serve.vbs", "package.json", "README.md"]) {
+    for (const name of ["server.js", "keepr.mjs", "launch.mjs", "open.vbs", "serve.vbs", "install.sh", "install.ps1", "package.json", "README.md"]) {
       fs.writeFileSync(path.join(source, name), name);
     }
     fs.mkdirSync(path.join(source, "lib"));
@@ -117,13 +150,16 @@ test("setup refuses an old Node and copies the app files it needs", () => {
   }
 });
 
-test("installed rules tell each agent to log existing ports and hide personal paths", () => {
+test("installed rules tell each agent to log existing ports and write folders with ~", () => {
   const docs = ruleDocuments();
   assert.deepEqual(docs.map((doc) => doc.label), AGENTS);
   for (const doc of docs) {
     assert.match(doc.content, /already using/);
     assert.match(doc.content, /stays there/);
     assert.match(doc.content, /which other coding agents/);
+    assert.match(doc.content, /another machine, stop/);
+    assert.match(doc.content, /write it with ~/);
+    assert.equal(doc.content.includes("Do not show the home directory"), false);
     assert.equal(doc.content.includes(existingPortsPrompt(doc.label)), true);
     assert.equal(doc.content.includes(os.homedir()), false);
     assert.equal(/[A-Za-z]:\\Users\\/.test(doc.content), false);

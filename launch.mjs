@@ -21,16 +21,18 @@ export function appFolder() {
   });
 }
 
-function browserCandidates() {
-  const local = process.env.LOCALAPPDATA || "";
-  const programFiles = process.env.ProgramFiles || "";
-  const programFilesX86 = process.env["ProgramFiles(x86)"] || "";
+export function browserCandidates({
+  localAppData = process.env.LOCALAPPDATA || "",
+  programFiles = process.env.ProgramFiles || "",
+  programFilesX86 = process.env["ProgramFiles(x86)"] || "",
+  exists = existsSync,
+} = {}) {
   return [
-    path.join(local, "Google", "Chrome", "Application", "chrome.exe"),
-    path.join(programFiles, "Google", "Chrome", "Application", "chrome.exe"),
     path.join(programFilesX86, "Microsoft", "Edge", "Application", "msedge.exe"),
     path.join(programFiles, "Microsoft", "Edge", "Application", "msedge.exe"),
-  ].filter((file) => file && existsSync(file));
+    path.join(localAppData, "Google", "Chrome", "Application", "chrome.exe"),
+    path.join(programFiles, "Google", "Chrome", "Application", "chrome.exe"),
+  ].filter((file) => file && exists(file));
 }
 
 async function isUp() {
