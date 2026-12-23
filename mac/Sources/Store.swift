@@ -7,10 +7,18 @@ struct Claim: Decodable {
   var claimedAt: String?
 }
 
+struct Owner: Decodable {
+  var port: Int
+  var ai: String?
+  var project: String?
+  var purpose: String?
+}
+
 struct PortState: Decodable {
   var nextFree: Int?
   var listening: [Int]
   var claims: [String: Claim]
+  var owners: [Owner]?
   var portMin: Int
   var portMax: Int
 }
@@ -75,25 +83,27 @@ final class Store: ObservableObject {
   func rebuild() {
     guard let state else { return }
     let listening = Set(state.listening)
+    let owners = Dictionary(uniqueKeysWithValues: (state.owners ?? []).map { ($0.port, $0) })
     let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     var free = 0, inUse = 0, reserved = 0, occupied = 0
     var next: [SheetRow] = []
     for port in state.portMin...state.portMax {
       let claim = state.claims[String(port)]
+      let owner = owners[port]
       let up = listening.contains(port)
       let status: String
       if claim != nil && up { status = "In use" }
-      else if claim != nil { status = "Starting" }
+      else if claim != nil { status = "Held" }
       else if up { status = "Taken" }
       else { status = "Free" }
       if status == "Free" { free += 1 }
       else if status == "In use" { inUse += 1 }
-      else if status == "Starting" { reserved += 1 }
+      else if status == "Held" { reserved += 1 }
       else { occupied += 1 }
       if heldOnly && status == "Free" { continue }
-      let ai = claim?.ai ?? ""
-      let project = claim?.project ?? (status == "Taken" ? "Listening. Nobody logged this." : "")
-      let purpose = claim?.purpose ?? ""
+      let ai = claim?.ai ?? owner?.ai ?? owner?.purpose ?? ""
+      let project = claim?.project ?? owner?.project ?? (status == "Taken" ? (owner?.purpose ?? "Listening. Nobody logged this.") : "")
+      let purpose = claim?.purpose ?? owner?.purpose ?? ""
       if !needle.isEmpty {
         let hay = "\(port) \(ai) \(project) \(purpose) \(status)".lowercased()
         if !hay.contains(needle) { continue }
@@ -110,7 +120,7 @@ final class Store: ObservableObject {
     }
     rows = next
     nextFree = state.nextFree.map(String.init) ?? "Full"
-    summary = "\(free) free · \(inUse) in use · \(reserved) starting · \(occupied) taken · showing \(next.count)"
+    summary = "\(free) free · \(inUse) in use · \(reserved) held · \(occupied) taken · showing \(next.count)"
   }
 
   func logPort() {

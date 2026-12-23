@@ -14,7 +14,8 @@ const HINTS = {
   9000: "PHP and other dev servers",
 };
 
-const STATUS = { free: "Free", "in-use": "In use", reserved: "Starting", occupied: "Taken" };
+const STATUS = { free: "Free", "in-use": "In use", reserved: "Held", occupied: "Taken" };
+const STATUS_RANK = { "in-use": 0, reserved: 1, occupied: 2, free: 3 };
 const ROW = 30;
 
 const nextPort = document.querySelector("#next-port");
@@ -47,6 +48,8 @@ let state = null;
 let rows = [];
 let heldOnly = false;
 let paintQueued = false;
+let sortKey = "port";
+let sortDir = "ascending";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -98,14 +101,15 @@ function buildRows() {
     else occupied += 1;
     if (heldOnly && status === "free") continue;
     if (query) {
-      const hay = `${port} ${claim ? claim.ai : ""} ${claim ? claim.project : ""} ${claim ? claim.purpose || "" : ""} ${STATUS[status]}`.toLowerCase();
+      const hay = `${port} ${claim?.ai || owner?.ai || owner?.purpose || ""} ${claim?.project || owner?.project || ""} ${claim?.purpose || owner?.purpose || ""} ${STATUS[status]}`.toLowerCase();
       if (!hay.includes(query)) continue;
     }
     next.push({ port, status, claim, owner, url: `http://localhost:${port}` });
   }
+  next.sort(compareRows);
   rows = next;
   canvas.style.height = `${ROW + rows.length * ROW}px`;
-  summary.textContent = `${free} free · ${inUse} in use · ${reserved} starting · ${occupied} taken · showing ${rows.length}`;
+  summary.textContent = `${free} free · ${inUse} in use · ${reserved} held · ${occupied} taken · showing ${rows.length}`;
   paint();
 }
 
@@ -113,12 +117,12 @@ function rowNode(item) {
   const row = el("div", `grid row ${item.status}`);
   const status = el("div", `status ${item.status}`);
   status.append(el("i"), document.createTextNode(STATUS[item.status]));
-  const seenAi = item.claim?.ai || item.owner?.ai || "";
+  const seenAi = item.claim?.ai || item.owner?.ai || item.owner?.purpose || "";
   const ai = el("div", `ai ${aiClass(seenAi)}`, seenAi);
   const projectText = item.claim
     ? [item.claim.project, item.claim.purpose].filter(Boolean).join(" · ")
     : item.status === "occupied"
-      ? "Listening. Nobody logged this."
+      ? [item.owner?.project, item.owner?.purpose].filter(Boolean).join(" · ") || "Listening. Nobody logged this."
       : HINTS[item.port] || "";
   const project = el("div", item.claim ? "project" : "hint", projectText);
   const since = el("div", "meta", item.claim ? when(item.claim.claimedAt) : "");
@@ -299,6 +303,38 @@ async function loadRules() {
   renderRules();
 }
 
+function rowValue(item, key) {
+  if (key === "port") return item.port;
+  if (key === "status") return STATUS_RANK[item.status];
+  if (key === "ai") return String(item.claim?.ai || item.owner?.ai || item.owner?.purpose || "").toLowerCase();
+  if (key === "project") return String(item.claim?.project || item.owner?.project || item.owner?.purpose || "").toLowerCase();
+  if (key === "since") return item.claim?.claimedAt || "";
+  return item.port;
+}
+
+function compareRows(a, b) {
+  const left = rowValue(a, sortKey);
+  const right = rowValue(b, sortKey);
+  let order = 0;
+  if (left < right) order = -1;
+  else if (left > right) order = 1;
+  else order = a.port - b.port;
+  return sortDir === "descending" ? -order : order;
+}
+
+function setSort(key) {
+  if (sortKey === key) sortDir = sortDir === "ascending" ? "descending" : "ascending";
+  else {
+    sortKey = key;
+    sortDir = key === "status" ? "descending" : "ascending";
+  }
+  for (const button of document.querySelectorAll(".head [data-sort]")) {
+    button.setAttribute("aria-sort", button.dataset.sort === sortKey ? sortDir : "none");
+  }
+  viewport.scrollTop = 0;
+  buildRows();
+}
+
 function setHeld(next) {
   heldOnly = next;
   showAll.setAttribute("aria-pressed", next ? "false" : "true");
@@ -312,6 +348,10 @@ document.querySelector("#copy-use").addEventListener("click", () => copyAsk(askU
 document.querySelector("#copy-other").addEventListener("click", () => copyAsk(askOther, document.querySelector("#copy-other")));
 fillAsks(null);
 
+for (const button of document.querySelectorAll(".head [data-sort]")) {
+  button.setAttribute("aria-sort", button.dataset.sort === "port" ? "ascending" : "none");
+  button.addEventListener("click", () => setSort(button.dataset.sort));
+}
 showAll.addEventListener("click", () => setHeld(false));
 showHeld.addEventListener("click", () => setHeld(true));
 filterInput.addEventListener("input", () => {

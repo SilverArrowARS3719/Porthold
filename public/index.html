@@ -28,11 +28,11 @@
       <div class="viewport" id="viewport">
         <div class="canvas" id="canvas">
           <div class="grid head">
-            <div>Port</div>
-            <div>Status</div>
-            <div>AI</div>
-            <div>Project</div>
-            <div>Since</div>
+            <button type="button" data-sort="port">Port</button>
+            <button type="button" data-sort="status">Status</button>
+            <button type="button" data-sort="ai">AI</button>
+            <button type="button" data-sort="project">Project</button>
+            <button type="button" data-sort="since">Since</button>
             <div></div>
           </div>
           <div id="rows"></div>
@@ -82,7 +82,7 @@
           <button type="button" id="copy-use">Copy</button>
         </div>
         <h2>Log a port</h2>
-        <p class="lede">Log ports yourself with the form above. Agents claim a port only when they start a server. They do not scan or fill in this list.</p>
+        <p class="lede">Porthold fills in the AI and project when it can see them. A port logged once stays logged until you clear it here. Click a column name to sort.</p>
         <h2>Another AI on this computer</h2>
         <p class="lede">Choose the agents used on this computer, then install. That writes a rule for each one you pick.</p>
         <div class="ask">

@@ -45,7 +45,7 @@ async function isUp() {
 }
 
 async function listenerPid() {
-  const args = process.platform === "win32" ? ["-ano", "-p", "tcp"] : ["-an", "-p", "tcp"];
+  const args = process.platform === "win32" ? ["-ano"] : ["-an", "-p", "tcp"];
   const { stdout } = await execFileAsync("netstat", args, { timeout: 8000, windowsHide: true, maxBuffer: 8 * 1024 * 1024 });
   for (const line of stdout.split(/\r?\n/)) {
     if (!/LISTEN/i.test(line) || !line.includes(String(PORTHOLD_PORT))) continue;

@@ -181,7 +181,7 @@ struct SheetView: View {
 
   private func tint(_ status: String) -> Color {
     if status == "In use" { return Color(red: 0.769, green: 0.518, blue: 0.114).opacity(0.14) }
-    if status == "Starting" { return Color(red: 0.651, green: 0.518, blue: 0.227).opacity(0.12) }
+    if status == "Held" { return Color(red: 0.651, green: 0.518, blue: 0.227).opacity(0.12) }
     if status == "Taken" { return Color(red: 0.725, green: 0.294, blue: 0.227).opacity(0.12) }
     return Color.clear
   }

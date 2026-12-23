@@ -99,7 +99,7 @@ test("agents are not asked to scan or fill in the port list", () => {
   assert.deepEqual(AGENTS, ["Grok Build", "Claude", "Codex"]);
   assert.equal(readme.includes("log every localhost port"), false);
   assert.equal(readme.includes("Ports already in use"), false);
-  assert.match(readme, /Log ports yourself/);
+  assert.match(readme, /Log a port yourself/);
   assert.match(page, /purpose/);
   assert.equal(page.includes("setup.existing"), false);
 });
@@ -167,10 +167,12 @@ test("installed rules tell each agent not to scan ports and to write folders wit
   assert.equal(homePlace(docs[1].file), "~/.claude/CLAUDE.md");
   assert.equal(homePlace(docs[2].file), "~/.codex/AGENTS.md");
   for (const doc of docs) {
-    assert.match(doc.content, /Do not scan localhost/);
-    assert.match(doc.content, /logs ports by hand/);
+    assert.match(doc.content, /Do not scan localhost yourself/);
+    assert.match(doc.content, /stays logged/);
     assert.match(doc.content, /stays there/);
     assert.match(doc.content, /What other AIs do you use on this computer\?/);
+    assert.match(doc.content, /only when you are installing/);
+    assert.match(doc.content, /Do not ask this again/);
     assert.match(doc.content, /Do not guess/);
     assert.match(doc.content, /another machine, stop/);
     assert.match(doc.content, /write it with ~/);

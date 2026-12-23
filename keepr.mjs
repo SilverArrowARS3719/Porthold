@@ -32,7 +32,7 @@ function help() {
   console.log(`Porthold
 
   node keepr.mjs claim --ai "Claude" --project "Name" --path "/path/to/project"
-  node keepr.mjs release --ai "Claude" --port 5173
+  Clear a port in Porthold. Agents do not release a logged port.
   node keepr.mjs status
   node keepr.mjs install --ai "Grok Build" --also "Claude"
   node keepr.mjs setup --ai "Grok Build" --also "Claude"
@@ -106,6 +106,7 @@ if (command === "status") {
   const data = await call("/api/state");
   const listening = new Set(data.listening || []);
   const claims = data.claims || {};
+  const owners = new Map((data.owners || []).map((row) => [row.port, row]));
   const held = new Set([...listening, ...Object.keys(claims).map(Number)]);
   console.log(data.name);
   console.log(data.nextFree == null ? "Next free: none" : `Next free: ${data.nextFree}`);
@@ -113,8 +114,13 @@ if (command === "status") {
   if (!ports.length) console.log("Nothing held between 3000 and 9999.");
   for (const port of ports) {
     const claim = claims[String(port)];
-    const status = claim && listening.has(port) ? "in-use" : claim ? "starting" : "taken";
-    const who = claim ? `${claim.ai}  ${claim.project}${claim.purpose ? `  ${claim.purpose}` : ""}` : "";
+    const owner = owners.get(port);
+    const status = claim && listening.has(port) ? "in-use" : claim ? "held" : "taken";
+    const who = claim
+      ? `${claim.ai}  ${claim.project}${claim.purpose ? `  ${claim.purpose}` : ""}`
+      : owner
+        ? `${owner.ai || ""}  ${owner.project || ""}  ${owner.purpose || ""}`.trim()
+        : "";
     console.log(`${String(port).padEnd(6)} ${status.padEnd(10)} ${who}`);
   }
   process.exit(0);

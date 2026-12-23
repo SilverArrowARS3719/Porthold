@@ -7,8 +7,34 @@ import { PORTHOLD_PORT } from "./lib/constants.js";
 import { createRegistry } from "./lib/registry.js";
 import { installWindowsApp } from "./launch.mjs";
 import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
+import { readOwners } from "./lib/owners.js";
 import { installRules, rulesStatus } from "./lib/rules.js";
 import { macAppBundle } from "./lib/setup.js";
+
+let ownerCache = { at: 0, key: "", rows: [] };
+
+async function ownersFor(agents) {
+  const key = agents.join("|");
+  if (Date.now() - ownerCache.at < 8000 && ownerCache.key === key) return ownerCache.rows;
+  try {
+    const rows = await readOwners(agents);
+    ownerCache = { at: Date.now(), key, rows };
+    return rows;
+  } catch {
+    return ownerCache.rows;
+  }
+}
+
+function claimsFromOwners(owners) {
+  return (owners || [])
+    .filter((row) => row.ai)
+    .map((row) => ({
+      port: row.port,
+      ai: row.ai,
+      project: row.project || row.purpose || `Port ${row.port}`,
+      purpose: row.purpose || "",
+    }));
+}
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, "public");
@@ -79,9 +105,11 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://127.0.0.1");
   try {
     if (req.method === "GET" && url.pathname === "/api/state") {
-      const result = await registry.snapshot();
       const agents = loadAgents();
-      send(res, 200, { ...result.state, agents, owners: [] });
+      const owners = await ownersFor(agents);
+      await registry.adopt(claimsFromOwners(owners));
+      const result = await registry.snapshot();
+      send(res, 200, { ...result.state, agents, owners });
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/rules") {

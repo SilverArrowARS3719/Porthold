@@ -75,7 +75,7 @@ h1, h2, p { margin: 0; }
   align-items: stretch;
   min-width: 760px;
 }
-.grid > div {
+.grid > div, .grid > button {
   border-right: 1px solid #2e2a24;
   border-bottom: 1px solid #2e2a24;
   padding: 0 8px;
@@ -88,9 +88,9 @@ h1, h2, p { margin: 0; }
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.grid > div:last-child { border-right: 0; }
+.grid > div:last-child, .grid > button:last-child { border-right: 0; }
 .head { position: sticky; top: 0; z-index: 2; background: #1c1a16; }
-.head > div {
+.head > div, .head > button {
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -98,7 +98,11 @@ h1, h2, p { margin: 0; }
   color: #a39888;
   background: #1c1a16;
   border-bottom-color: #3a342c;
+  justify-content: flex-start;
+  cursor: pointer;
 }
+.head > button[aria-sort="ascending"]::after { content: " ↑"; }
+.head > button[aria-sort="descending"]::after { content: " ↓"; }
 .viewport { flex: 1; overflow: auto; }
 .canvas { position: relative; }
 #rows { position: absolute; left: 0; right: 0; top: 30px; }

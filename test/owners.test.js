@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseAgents } from "../lib/agents.js";
-import { chainFor, identify } from "../lib/owners.js";
+import { chainFor, identify, portsFromNetstat } from "../lib/owners.js";
 
 test("agent names from either direction become the same list", () => {
   assert.deepEqual(parseAgents("claude and grokbuild"), ["Claude", "Grok Build"]);
@@ -21,9 +21,35 @@ test("a listening port is matched to the agent that started it", () => {
     [70, { pid: 70, parent: 65, name: "node", command: "node /opt/notes/server.js" }],
     [65, { pid: 65, parent: 1, name: "codex", command: "codex" }],
   ]);
-  assert.deepEqual(identify(chainFor(40, table)), { ai: "Claude", project: "Projects Keeper", purpose: "node" });
-  assert.deepEqual(identify(chainFor(60, table)), { ai: "Grok Build", project: "harbor", purpose: "node" });
+  assert.deepEqual(identify(chainFor(40, table)), { ai: "Claude", project: "Projects Keeper", purpose: "Next.js" });
+  assert.deepEqual(identify(chainFor(60, table)), { ai: "Grok Build", project: "harbor", purpose: "Vite" });
   assert.deepEqual(identify(chainFor(70, table)), { ai: "Codex", project: "notes", purpose: "node" });
   assert.equal(identify(chainFor(50, table)).ai, "");
   assert.equal(identify(chainFor(50, table)).purpose, "Spotify");
+});
+
+test("a relative Vite command uses the process folder as the project", () => {
+  const table = new Map([
+    [80, { pid: 80, parent: 70, name: "node.exe", command: '"C:\\Program Files\\nodejs\\node.exe" node_modules/vite/bin/vite.js --port 3000 --strictPort' }],
+    [70, { pid: 70, parent: 1, name: "claude.exe", command: "claude" }],
+  ]);
+  assert.equal(identify(chainFor(80, table)).project, "");
+  assert.deepEqual(
+    identify(chainFor(80, table), [], table, 80, "C:\\work\\Intense Football"),
+    { ai: "Claude", project: "Intense Football", purpose: "Vite" },
+  );
+  const withExe = new Map([
+    [80, { pid: 80, parent: 70, name: "node.exe", command: '"C:\\Program Files\\nodejs\\node.exe" node_modules/vite/bin/vite.js --port 3000 --strictPort' }],
+    [70, { pid: 70, parent: 1, name: "claude.exe", command: '"C:\\Program Files\\WindowsApps\\Claude\\app\\claude.exe"' }],
+  ]);
+  assert.equal(identify(chainFor(80, withExe)).project, "");
+});
+
+test("an IPv6-only listener is still seen as in use", () => {
+  const found = portsFromNetstat(`
+  TCP    0.0.0.0:3001           0.0.0.0:0              LISTENING       23304
+  TCP    [::1]:3000             [::]:0                 LISTENING       21388
+`);
+  assert.equal(found.get(3000), 21388);
+  assert.equal(found.get(3001), 23304);
 });
