@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseAgents } from "../lib/agents.js";
-import { entriesFromOwners } from "../lib/log.js";
 import { chainFor, identify } from "../lib/owners.js";
 
 test("agent names from either direction become the same list", () => {
@@ -27,15 +26,4 @@ test("a listening port is matched to the agent that started it", () => {
   assert.deepEqual(identify(chainFor(70, table)), { ai: "Codex", project: "notes", purpose: "node" });
   assert.equal(identify(chainFor(50, table)).ai, "");
   assert.equal(identify(chainFor(50, table)).purpose, "Spotify");
-});
-
-test("only ports with an agent and a use are logged", () => {
-  assert.deepEqual(
-    entriesFromOwners([
-      { port: 5173, ai: "Claude", project: "atelier", purpose: "node" },
-      { port: 7768, ai: "", project: "", purpose: "Spotify" },
-      { port: 3000, ai: "Grok Build", project: "", purpose: "node" },
-    ]),
-    [{ port: 5173, ai: "Claude", project: "atelier" }],
-  );
 });

@@ -144,7 +144,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, .text-btn:focus
 #claim-form label { display: grid; gap: 0.2rem; }
 #claim-form label span { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a39888; }
 #ai, #port, #project { color: #f3ecdf; }
-#project { width: 16rem; }
+#project, #purpose { width: 16rem; }
+#purpose { color: #f3ecdf; }
 .form-note { min-height: 1.2rem; margin: 0.45rem 0; color: #c5d2b0; }
 .form-note.error { color: #e36d58; }
 .summary, .lede, .path, details { color: #a39888; }

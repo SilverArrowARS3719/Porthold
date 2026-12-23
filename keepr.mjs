@@ -4,7 +4,6 @@ import { PORTHOLD_PORT } from "./lib/constants.js";
 import { installWindowsApp } from "./launch.mjs";
 import { setup } from "./lib/install.js";
 import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
-import { logOpenPorts } from "./lib/log.js";
 import { homePlace, installRules } from "./lib/rules.js";
 import { askAgentsPrompt } from "./lib/setup.js";
 
@@ -37,7 +36,6 @@ function help() {
   node keepr.mjs status
   node keepr.mjs install --ai "Grok Build" --also "Claude"
   node keepr.mjs setup --ai "Grok Build" --also "Claude"
-  node keepr.mjs log
 `);
 }
 
@@ -49,7 +47,8 @@ async function call(pathname, options) {
   } catch {
     console.error("Porthold is not running on this computer.");
     console.error("Start it with: node server.js");
-    console.error(`Then open http://127.0.0.1:${PORTHOLD_PORT}`);
+    if (process.platform === "darwin") console.error("Or open Porthold from Applications or the Dock.");
+    else console.error(`Then open http://127.0.0.1:${PORTHOLD_PORT}`);
     process.exit(1);
   }
 }
@@ -71,19 +70,14 @@ if (command === "setup") {
       also: parsed.also,
     });
     console.log("Porthold is installed and stays on this computer.");
-    console.log(`The sheet is ${base}`);
+    if (process.platform === "darwin") console.log("Open Porthold from Applications or the Dock.");
+    else console.log(`The sheet is ${base}`);
     if (!result.asked) {
       console.log("");
       console.log(result.ask);
       process.exit(0);
     }
     console.log(`Rules are installed for ${result.agents.join(", ")}.`);
-    if (result.logged.length) {
-      console.log("Ports already in use:");
-      for (const row of result.logged) console.log(`${row.port}  ${row.ai}  ${row.project}`);
-    } else {
-      console.log("No open port could be matched to an agent yet.");
-    }
     process.exit(0);
   } catch (error) {
     console.error(error.message || "Porthold could not be installed.");
@@ -108,18 +102,6 @@ if (command === "install") {
   process.exit(0);
 }
 
-if (command === "log") {
-  try {
-    const result = await logOpenPorts(loadAgents());
-    if (!result.logged.length) console.log("No open port could be matched to an agent.");
-    for (const row of result.logged) console.log(`${row.port}  ${row.ai}  ${row.project}`);
-    process.exit(0);
-  } catch (error) {
-    console.error(error.message || "Porthold could not log the open ports.");
-    process.exit(1);
-  }
-}
-
 if (command === "status") {
   const data = await call("/api/state");
   const listening = new Set(data.listening || []);
@@ -132,7 +114,7 @@ if (command === "status") {
   for (const port of ports) {
     const claim = claims[String(port)];
     const status = claim && listening.has(port) ? "in-use" : claim ? "starting" : "taken";
-    const who = claim ? `${claim.ai}  ${claim.project}` : "";
+    const who = claim ? `${claim.ai}  ${claim.project}${claim.purpose ? `  ${claim.purpose}` : ""}` : "";
     console.log(`${String(port).padEnd(6)} ${status.padEnd(10)} ${who}`);
   }
   process.exit(0);
@@ -145,6 +127,7 @@ if (command === "claim") {
     body: JSON.stringify({
       ai: parsed.ai,
       project: parsed.project,
+      purpose: parsed.purpose || "",
       path: parsed.path || "",
       port: parsed.port,
     }),

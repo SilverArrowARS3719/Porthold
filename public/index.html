@@ -55,6 +55,10 @@
           <input id="project" name="project" type="text" maxlength="80" placeholder="Project name" autocomplete="off" />
         </label>
         <label>
+          <span>Purpose</span>
+          <input id="purpose" name="purpose" type="text" maxlength="80" placeholder="What it is for" autocomplete="off" />
+        </label>
+        <label>
           <span>Port</span>
           <input id="port" name="port" inputmode="numeric" placeholder="Next free" autocomplete="off" />
         </label>
@@ -65,7 +69,7 @@
 
       <section class="get" id="get">
         <h2>Get it</h2>
-        <p class="lede">Install it on this Mac or Windows PC. A chat on another computer cannot put it here. It opens in the browser already on this computer. On Windows, open Porthold from the Start menu.</p>
+        <p class="lede">Install it on this Mac or Windows PC. A chat on another computer cannot put it here. On a Mac, open Porthold from Applications or the Dock. On Windows, open Porthold from the Start menu.</p>
         <p><a id="repo-link" hidden></a></p>
         <div class="ask">
           <span>1. Tell that AI</span>
@@ -77,9 +81,8 @@
           <pre id="ask-use"></pre>
           <button type="button" id="copy-use">Copy</button>
         </div>
-        <h2>Ports already in use</h2>
-        <p class="lede">On a new computer, ask each agent to log the ports it already has.</p>
-        <div id="existing-asks"></div>
+        <h2>Log a port</h2>
+        <p class="lede">Log ports yourself with the form above. Agents claim a port only when they start a server. They do not scan or fill in this list.</p>
         <h2>Another AI on this computer</h2>
         <p class="lede">Choose the agents used on this computer, then install. That writes a rule for each one you pick.</p>
         <div class="ask">

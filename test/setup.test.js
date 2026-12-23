@@ -9,7 +9,7 @@ import { homePlace, ruleDocuments } from "../lib/rules.js";
 import {
   AGENTS,
   downloadPrompt,
-  existingPortsPrompt,
+  macAppBundle,
   otherAgentPrompt,
   permanentFolder,
   resolveAppFolder,
@@ -25,6 +25,7 @@ test("a Mac keeps Porthold in the home Applications folder", () => {
   const folder = permanentFolder({ platform: "darwin", home, localAppData });
   assert.equal(folder, path.join(home, "Applications", "Porthold"));
   assert.equal(path.basename(path.dirname(folder)), "Applications");
+  assert.equal(macAppBundle({ home }), path.join(home, "Applications", "Porthold.app"));
 });
 
 test("a PC keeps Porthold in the per-user Programs folder", () => {
@@ -77,6 +78,7 @@ test("the download instructions name both permanent folders", () => {
   const download = downloadPrompt();
   assert.match(download, /leave it there/);
   assert.match(download, /Applications\/Porthold/);
+  assert.match(download, /Porthold\.app/);
   assert.match(download, /stays there/);
   assert.match(download, /Programs folder in Local AppData/);
   assert.match(download, /https:\/\/github\.com\/SilverArrowARS3719\/Porthold/);
@@ -93,29 +95,35 @@ test("the download instructions name both permanent folders", () => {
   assert.equal(readme.includes(otherAgentPrompt()), true);
 });
 
-test("a new computer asks every current agent to log ports it already has", () => {
+test("agents are not asked to scan or fill in the port list", () => {
   assert.deepEqual(AGENTS, ["Grok Build", "Claude", "Codex"]);
-  for (const ai of AGENTS) {
-    const prompt = existingPortsPrompt(ai);
-    assert.match(prompt, new RegExp(`You are ${ai}`));
-    assert.match(prompt, /already using/);
-    assert.match(prompt, /3000 through 9999/);
-    assert.match(prompt, new RegExp(`node keepr\\.mjs claim --ai "${ai}" --project "PROJECT NAME" --port PORT`));
-    assert.match(prompt, /stays there/);
-    assert.equal(readme.includes(prompt), true);
-    assert.equal(prompt.includes(home), false);
-    assert.equal(prompt.includes(localAppData), false);
-  }
-  assert.match(page, /setup\.existing/);
+  assert.equal(readme.includes("log every localhost port"), false);
+  assert.equal(readme.includes("Ports already in use"), false);
+  assert.match(readme, /Log ports yourself/);
+  assert.match(page, /purpose/);
+  assert.equal(page.includes("setup.existing"), false);
 });
 
-test("Porthold opens with the browser already on the computer and does not use Electron", () => {
+test("a Mac uses a real app bundle and Windows still opens in the browser", () => {
   const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   const launch = fs.readFileSync(new URL("../launch.mjs", import.meta.url), "utf8");
+  const plist = fs.readFileSync(new URL("../mac/Info.plist", import.meta.url), "utf8");
+  const build = fs.readFileSync(new URL("../mac/build.sh", import.meta.url), "utf8");
+  const sheet = fs.readFileSync(new URL("../mac/Sources/SheetView.swift", import.meta.url), "utf8");
   assert.equal(pkg.dependencies, undefined);
   assert.equal(JSON.stringify(pkg).toLowerCase().includes("electron"), false);
   assert.equal(launch.toLowerCase().includes("electron"), false);
   assert.match(readme, /does not use Electron/);
+  assert.match(readme, /Porthold\.app/);
+  assert.match(plist, /<string>APPL<\/string>/);
+  assert.match(plist, /NSAllowsLocalNetworking/);
+  assert.match(plist, /Porthold/);
+  assert.match(build, /swiftc/);
+  assert.match(build, /Porthold\.app/);
+  assert.match(sheet, /Purpose/);
+  assert.match(launch, /Porthold\.app/);
+  assert.equal(launch.includes('spawn("open", [page]'), false);
+  assert.equal(fs.existsSync(new URL("../mac/Sources/PortholdApp.swift", import.meta.url)), true);
   const edge = path.join("C:", "Program Files (x86)", "Microsoft", "Edge", "Application", "msedge.exe");
   const chrome = path.join("C:", "Program Files", "Google", "Chrome", "Application", "chrome.exe");
   const found = browserCandidates({
@@ -138,8 +146,10 @@ test("setup refuses an old Node and copies the app files it needs", () => {
     }
     fs.mkdirSync(path.join(source, "lib"));
     fs.mkdirSync(path.join(source, "public"));
+    fs.mkdirSync(path.join(source, "mac"));
     fs.writeFileSync(path.join(source, "lib", "setup.js"), "setup");
     fs.writeFileSync(path.join(source, "public", "index.html"), "page");
+    fs.writeFileSync(path.join(source, "mac", "build.sh"), "build");
     assert.equal(copyApp(source, dest), true);
     assert.equal(fs.readFileSync(path.join(dest, "server.js"), "utf8"), "server.js");
     assert.equal(fs.readFileSync(path.join(dest, "lib", "setup.js"), "utf8"), "setup");
@@ -150,17 +160,22 @@ test("setup refuses an old Node and copies the app files it needs", () => {
   }
 });
 
-test("installed rules tell each agent to log existing ports and write folders with ~", () => {
+test("installed rules tell each agent not to scan ports and to write folders with ~", () => {
   const docs = ruleDocuments();
   assert.deepEqual(docs.map((doc) => doc.label), AGENTS);
+  assert.equal(homePlace(docs[0].file), "~/.cursor/rules/localhost-keepr.mdc");
+  assert.equal(homePlace(docs[1].file), "~/.claude/CLAUDE.md");
+  assert.equal(homePlace(docs[2].file), "~/.codex/AGENTS.md");
   for (const doc of docs) {
-    assert.match(doc.content, /already using/);
+    assert.match(doc.content, /Do not scan localhost/);
+    assert.match(doc.content, /logs ports by hand/);
     assert.match(doc.content, /stays there/);
-    assert.match(doc.content, /which other coding agents/);
+    assert.match(doc.content, /What other AIs do you use on this computer\?/);
+    assert.match(doc.content, /Do not guess/);
     assert.match(doc.content, /another machine, stop/);
     assert.match(doc.content, /write it with ~/);
+    assert.equal(doc.content.includes("log every localhost port"), false);
     assert.equal(doc.content.includes("Do not show the home directory"), false);
-    assert.equal(doc.content.includes(existingPortsPrompt(doc.label)), true);
     assert.equal(doc.content.includes(os.homedir()), false);
     assert.equal(/[A-Za-z]:\\Users\\/.test(doc.content), false);
     assert.equal(/\/Users\/[^/\s]+/.test(doc.content), false);

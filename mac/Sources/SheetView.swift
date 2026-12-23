@@ -1,0 +1,188 @@
+import SwiftUI
+
+struct SheetView: View {
+  @StateObject private var store = Store()
+
+  var body: some View {
+    VStack(spacing: 0) {
+      header
+      table
+      footer
+    }
+    .background(Color(red: 0.078, green: 0.075, blue: 0.067))
+    .foregroundStyle(Color(red: 0.953, green: 0.925, blue: 0.875))
+    .onAppear { store.start() }
+  }
+
+  private var header: some View {
+    HStack(alignment: .bottom, spacing: 18) {
+      Text("PORTHOLD")
+        .font(.system(size: 11, weight: .bold))
+        .tracking(2.4)
+        .foregroundStyle(Color(red: 0.769, green: 0.518, blue: 0.114))
+      Spacer()
+      VStack(alignment: .trailing, spacing: 2) {
+        Text("NEXT FREE")
+          .font(.system(size: 11, weight: .semibold))
+          .tracking(1.4)
+          .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+        Text(store.nextFree)
+          .font(.system(size: 28, weight: .medium, design: .serif))
+      }
+      VStack(alignment: .leading, spacing: 4) {
+        Text("FIND")
+          .font(.system(size: 11, weight: .semibold))
+          .tracking(1.4)
+          .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+        TextField("Port, AI, or project", text: $store.query)
+          .textFieldStyle(.plain)
+          .padding(6)
+          .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
+          .frame(width: 180)
+          .onChange(of: store.query) { _ in store.rebuild() }
+      }
+      HStack(spacing: 6) {
+        toggle("All 3000–9999", on: !store.heldOnly) {
+          store.heldOnly = false
+          store.rebuild()
+        }
+        toggle("Held only", on: store.heldOnly) {
+          store.heldOnly = true
+          store.rebuild()
+        }
+      }
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 12)
+    .overlay(alignment: .bottom) {
+      Rectangle().fill(Color(red: 0.769, green: 0.518, blue: 0.114)).frame(height: 3)
+    }
+  }
+
+  private var table: some View {
+    VStack(spacing: 0) {
+      row(port: "Port", status: "Status", ai: "AI", project: "Project", purpose: "Purpose", since: "Since", header: true)
+      ScrollView {
+        LazyVStack(spacing: 0) {
+          ForEach(store.rows) { item in
+            HStack(spacing: 0) {
+              row(port: String(item.port), status: item.status, ai: item.ai, project: item.project, purpose: item.purpose, since: item.since, header: false)
+              HStack(spacing: 6) {
+                if item.status == "Taken" {
+                  Button("Name") { store.name(item) }.buttonStyle(.plain)
+                }
+                if item.claimed {
+                  Button("Clear") { store.clear(item) }.buttonStyle(.plain)
+                }
+              }
+              .frame(width: 110, alignment: .trailing)
+              .padding(.trailing, 8)
+            }
+            .background(tint(item.status))
+          }
+        }
+      }
+    }
+  }
+
+  private var footer: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(alignment: .bottom, spacing: 10) {
+        labeled("AI") {
+          Picker("AI", selection: $store.ai) {
+            Text("Grok Build").tag("Grok Build")
+            Text("Claude").tag("Claude")
+            Text("Codex").tag("Codex")
+          }
+          .labelsHidden()
+          .frame(width: 140)
+        }
+        labeled("Project") {
+          TextField("Project name", text: $store.project)
+            .textFieldStyle(.plain)
+            .padding(6)
+            .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
+            .frame(width: 180)
+        }
+        labeled("Purpose") {
+          TextField("What it is for", text: $store.purpose)
+            .textFieldStyle(.plain)
+            .padding(6)
+            .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
+            .frame(width: 180)
+        }
+        labeled("Port") {
+          TextField("Next free", text: $store.port)
+            .textFieldStyle(.plain)
+            .padding(6)
+            .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
+            .frame(width: 90)
+        }
+        Button("Log it") { store.logPort() }
+          .buttonStyle(.plain)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 7)
+          .background(Color(red: 0.953, green: 0.925, blue: 0.875))
+          .foregroundStyle(Color(red: 0.110, green: 0.102, blue: 0.086))
+      }
+      Text(store.note)
+        .foregroundStyle(store.noteKind == "error" ? Color(red: 0.890, green: 0.427, blue: 0.345) : Color(red: 0.773, green: 0.824, blue: 0.690))
+        .frame(minHeight: 18, alignment: .leading)
+      Text(store.summary)
+        .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+      Text("Log a port here yourself. Agents claim a port only when they start a server.")
+        .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+    }
+    .padding(14)
+  }
+
+  private func labeled(_ title: String, @ViewBuilder field: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(title.uppercased())
+        .font(.system(size: 11, weight: .semibold))
+        .tracking(1.4)
+        .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+      field()
+    }
+  }
+
+  private func toggle(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+    Button(title, action: action)
+      .buttonStyle(.plain)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 6)
+      .background(on ? Color(red: 0.953, green: 0.925, blue: 0.875) : Color.clear)
+      .foregroundStyle(on ? Color(red: 0.110, green: 0.102, blue: 0.086) : Color(red: 0.953, green: 0.925, blue: 0.875))
+      .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
+  }
+
+  private func row(port: String, status: String, ai: String, project: String, purpose: String, since: String, header: Bool) -> some View {
+    HStack(spacing: 0) {
+      cell(port, width: 72, header: header)
+      cell(status, width: 100, header: header)
+      cell(ai, width: 120, header: header)
+      cell(project, width: nil, header: header)
+      cell(purpose, width: 160, header: header)
+      cell(since, width: 80, header: header)
+    }
+    .font(header ? .system(size: 11, weight: .bold) : .system(size: 13))
+    .foregroundStyle(header ? Color(red: 0.639, green: 0.596, blue: 0.533) : Color(red: 0.953, green: 0.925, blue: 0.875))
+  }
+
+  private func cell(_ text: String, width: CGFloat?, header: Bool) -> some View {
+    Text(text)
+      .lineLimit(1)
+      .frame(maxWidth: width == nil ? .infinity : width, alignment: .leading)
+      .frame(width: width, alignment: .leading)
+      .padding(.horizontal, 8)
+      .frame(height: 30)
+      .overlay(alignment: .bottom) { Rectangle().fill(Color(red: 0.180, green: 0.165, blue: 0.141)).frame(height: 1) }
+  }
+
+  private func tint(_ status: String) -> Color {
+    if status == "In use" { return Color(red: 0.769, green: 0.518, blue: 0.114).opacity(0.14) }
+    if status == "Starting" { return Color(red: 0.651, green: 0.518, blue: 0.227).opacity(0.12) }
+    if status == "Taken" { return Color(red: 0.725, green: 0.294, blue: 0.227).opacity(0.12) }
+    return Color.clear
+  }
+}

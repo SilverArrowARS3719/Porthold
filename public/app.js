@@ -29,6 +29,7 @@ const events = document.querySelector("#events");
 const form = document.querySelector("#claim-form");
 const aiInput = document.querySelector("#ai");
 const projectInput = document.querySelector("#project");
+const purposeInput = document.querySelector("#purpose");
 const portInput = document.querySelector("#port");
 const formNote = document.querySelector("#form-note");
 const installButton = document.querySelector("#install");
@@ -39,7 +40,6 @@ const repoLink = document.querySelector("#repo-link");
 const askDownload = document.querySelector("#ask-download");
 const askUse = document.querySelector("#ask-use");
 const askOther = document.querySelector("#ask-other");
-const existingAsks = document.querySelector("#existing-asks");
 
 let rules = [];
 let activeRule = "grok";
@@ -98,7 +98,7 @@ function buildRows() {
     else occupied += 1;
     if (heldOnly && status === "free") continue;
     if (query) {
-      const hay = `${port} ${claim ? claim.ai : owner?.ai || ""} ${claim ? claim.project : owner?.project || owner?.purpose || ""} ${STATUS[status]}`.toLowerCase();
+      const hay = `${port} ${claim ? claim.ai : ""} ${claim ? claim.project : ""} ${claim ? claim.purpose || "" : ""} ${STATUS[status]}`.toLowerCase();
       if (!hay.includes(query)) continue;
     }
     next.push({ port, status, claim, owner, url: `http://localhost:${port}` });
@@ -116,9 +116,9 @@ function rowNode(item) {
   const seenAi = item.claim?.ai || item.owner?.ai || "";
   const ai = el("div", `ai ${aiClass(seenAi)}`, seenAi);
   const projectText = item.claim
-    ? item.claim.project
+    ? [item.claim.project, item.claim.purpose].filter(Boolean).join(" · ")
     : item.status === "occupied"
-      ? item.owner?.project || item.owner?.purpose || "Listening. Nobody logged this."
+      ? "Listening. Nobody logged this."
       : HINTS[item.port] || "";
   const project = el("div", item.claim ? "project" : "hint", projectText);
   const since = el("div", "meta", item.claim ? when(item.claim.claimedAt) : "");
@@ -187,24 +187,6 @@ function renderEvents(list) {
   }
 }
 
-let existingDrawn = "";
-
-function renderExisting(list) {
-  const key = JSON.stringify(list || []);
-  if (key === existingDrawn) return;
-  existingDrawn = key;
-  existingAsks.replaceChildren();
-  for (const item of list || []) {
-    const wrap = el("div", "ask");
-    const pre = el("pre", "", item.text);
-    const button = el("button", "", "Copy");
-    button.type = "button";
-    button.addEventListener("click", () => copyAsk(pre, button));
-    wrap.append(el("span", "", item.ai), pre, button);
-    existingAsks.append(wrap);
-  }
-}
-
 function chosenAgents() {
   const names = [...document.querySelectorAll("#agent-picks input[type=checkbox]:checked")].map((box) => box.value);
   const other = document.querySelector("#other-agent")?.value.trim();
@@ -234,7 +216,6 @@ function fillAsks(next) {
   askDownload.textContent = setup.download || "";
   askUse.textContent = setup.use || "";
   askOther.textContent = setup.other || "";
-  renderExisting(setup.existing);
   if (url) {
     repoLink.hidden = false;
     repoLink.href = url;
@@ -353,12 +334,13 @@ form.addEventListener("submit", async (event) => {
   const response = await fetch("/api/claim", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ai: aiInput.value, project, port: port || undefined }),
+    body: JSON.stringify({ ai: aiInput.value, project, purpose: purposeInput.value.trim(), port: port || undefined }),
   });
   const data = await response.json();
   note(data.message || data.error, data.ok ? "ok" : "error");
   if (data.ok) {
     projectInput.value = "";
+    purposeInput.value = "";
     portInput.value = "";
     drawn = "";
     await refresh();
@@ -382,9 +364,8 @@ installButton.addEventListener("click", async () => {
     if (!data.ok) throw new Error(data.error || "Install failed.");
     rules = data.rules || [];
     renderRules();
-    const logged = (data.logged || []).length;
-    const installed = data.app ? "Rules are installed on this computer. Porthold is in the Start menu." : "Rules are installed on this computer.";
-    note(logged ? `${installed} Logged ${logged} port${logged === 1 ? "" : "s"} already in use.` : installed, "ok");
+    const installed = data.app ? "Rules are installed on this computer." : "Rules are installed on this computer.";
+    note(installed, "ok");
   } catch (error) {
     note(error.message, "error");
   } finally {

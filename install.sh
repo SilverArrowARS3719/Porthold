@@ -11,6 +11,16 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! command -v swiftc >/dev/null 2>&1; then
+  echo "Porthold on a Mac needs the Swift compiler. Install Xcode Command Line Tools, then run this again."
+  exit 1
+fi
+
+if ! command -v python3 >/dev/null 2>&1 || ! command -v iconutil >/dev/null 2>&1; then
+  echo "Porthold on a Mac needs python3 and iconutil to build the app icon."
+  exit 1
+fi
+
 dest="$HOME/Applications/Porthold"
 mkdir -p "$HOME/Applications"
 

@@ -7,26 +7,12 @@ import { PORTHOLD_PORT } from "./lib/constants.js";
 import { createRegistry } from "./lib/registry.js";
 import { installWindowsApp } from "./launch.mjs";
 import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
-import { logOpenPorts } from "./lib/log.js";
-import { readOwners } from "./lib/owners.js";
 import { installRules, rulesStatus } from "./lib/rules.js";
+import { macAppBundle } from "./lib/setup.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(root, "public");
 const registry = createRegistry(path.join(os.homedir(), ".local-host-keepr", "registry.json"));
-let ownerCache = { at: 0, key: "", rows: [] };
-
-async function ownersFor(agents) {
-  const key = agents.join("|");
-  if (Date.now() - ownerCache.at < 10000 && ownerCache.key === key) return ownerCache.rows;
-  try {
-    const rows = await readOwners(agents);
-    ownerCache = { at: Date.now(), key, rows };
-    return rows;
-  } catch {
-    return ownerCache.rows;
-  }
-}
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -95,8 +81,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/state") {
       const result = await registry.snapshot();
       const agents = loadAgents();
-      const owners = await ownersFor(agents);
-      send(res, 200, { ...result.state, agents, owners });
+      send(res, 200, { ...result.state, agents, owners: [] });
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/rules") {
@@ -112,14 +97,10 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const written = installRules(agents);
-      const app = process.platform === "win32" ? await installWindowsApp() : { ok: false };
-      const logged = await logOpenPorts(agents);
-      send(res, 200, { ok: true, written, app: app.ok, rules: rulesStatus(agents), logged: logged.logged });
-      return;
-    }
-    if (req.method === "POST" && url.pathname === "/api/log") {
-      const logged = await logOpenPorts(loadAgents());
-      send(res, 200, { ok: true, logged: logged.logged });
+      const app = process.platform === "win32"
+        ? await installWindowsApp()
+        : { ok: process.platform === "darwin" && fs.existsSync(macAppBundle({ home: os.homedir() })) };
+      send(res, 200, { ok: true, written, app: app.ok, rules: rulesStatus(agents) });
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/claim") {
@@ -159,10 +140,6 @@ server.on("error", (error) => {
 setInterval(() => {
   registry.snapshot().catch(() => {});
 }, 3000);
-
-setInterval(() => {
-  logOpenPorts(loadAgents()).catch(() => {});
-}, 15000);
 
 server.listen(PORTHOLD_PORT, "127.0.0.1", () => {
   console.log(`Porthold   http://127.0.0.1:${PORTHOLD_PORT}`);

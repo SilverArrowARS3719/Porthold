@@ -1,0 +1,224 @@
+import Foundation
+
+struct Claim: Decodable {
+  var ai: String
+  var project: String
+  var purpose: String?
+  var claimedAt: String?
+}
+
+struct PortState: Decodable {
+  var nextFree: Int?
+  var listening: [Int]
+  var claims: [String: Claim]
+  var portMin: Int
+  var portMax: Int
+}
+
+struct ClaimReply: Decodable {
+  var ok: Bool
+  var message: String?
+  var error: String?
+  var port: Int?
+}
+
+struct SheetRow: Identifiable {
+  var id: Int { port }
+  var port: Int
+  var status: String
+  var ai: String
+  var project: String
+  var purpose: String
+  var since: String
+  var claimed: Bool
+}
+
+@MainActor
+final class Store: ObservableObject {
+  @Published var rows: [SheetRow] = []
+  @Published var nextFree = "—"
+  @Published var summary = "Opening Porthold…"
+  @Published var note = ""
+  @Published var noteKind = ""
+  @Published var query = ""
+  @Published var heldOnly = false
+  @Published var ai = "Grok Build"
+  @Published var project = ""
+  @Published var purpose = ""
+  @Published var port = ""
+
+  private let base = URL(string: "http://127.0.0.1:24767")!
+  private var state: PortState?
+  private var timer: Timer?
+
+  func start() {
+    Task { await ensureServer() }
+    refresh()
+    timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+      Task { @MainActor in self?.refresh() }
+    }
+  }
+
+  func refresh() {
+    Task {
+      do {
+        let (data, response) = try await URLSession.shared.data(from: base.appending(path: "api/state"))
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        state = try JSONDecoder().decode(PortState.self, from: data)
+        rebuild()
+      } catch {
+        summary = "Porthold isn't answering."
+      }
+    }
+  }
+
+  func rebuild() {
+    guard let state else { return }
+    let listening = Set(state.listening)
+    let needle = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    var free = 0, inUse = 0, reserved = 0, occupied = 0
+    var next: [SheetRow] = []
+    for port in state.portMin...state.portMax {
+      let claim = state.claims[String(port)]
+      let up = listening.contains(port)
+      let status: String
+      if claim != nil && up { status = "In use" }
+      else if claim != nil { status = "Starting" }
+      else if up { status = "Taken" }
+      else { status = "Free" }
+      if status == "Free" { free += 1 }
+      else if status == "In use" { inUse += 1 }
+      else if status == "Starting" { reserved += 1 }
+      else { occupied += 1 }
+      if heldOnly && status == "Free" { continue }
+      let ai = claim?.ai ?? ""
+      let project = claim?.project ?? (status == "Taken" ? "Listening. Nobody logged this." : "")
+      let purpose = claim?.purpose ?? ""
+      if !needle.isEmpty {
+        let hay = "\(port) \(ai) \(project) \(purpose) \(status)".lowercased()
+        if !hay.contains(needle) { continue }
+      }
+      next.append(SheetRow(
+        port: port,
+        status: status,
+        ai: ai,
+        project: project,
+        purpose: purpose,
+        since: clock(claim?.claimedAt),
+        claimed: claim != nil
+      ))
+    }
+    rows = next
+    nextFree = state.nextFree.map(String.init) ?? "Full"
+    summary = "\(free) free · \(inUse) in use · \(reserved) starting · \(occupied) taken · showing \(next.count)"
+  }
+
+  func logPort() {
+    let name = project.trimmingCharacters(in: .whitespacesAndNewlines)
+    if name.isEmpty {
+      note = "Give it a project name."
+      noteKind = "error"
+      return
+    }
+    var body: [String: Any] = ["ai": ai, "project": name, "purpose": purpose.trimmingCharacters(in: .whitespacesAndNewlines)]
+    let wanted = port.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !wanted.isEmpty { body["port"] = Int(wanted) as Any }
+    post("api/claim", body) { [weak self] reply in
+      guard let self else { return }
+      self.note = reply.message ?? reply.error ?? ""
+      self.noteKind = reply.ok ? "ok" : "error"
+      if reply.ok {
+        self.project = ""
+        self.purpose = ""
+        self.port = ""
+        self.refresh()
+      }
+    }
+  }
+
+  func clear(_ row: SheetRow) {
+    post("api/release", ["port": row.port, "ai": row.ai, "force": true]) { [weak self] reply in
+      self?.note = reply.message ?? reply.error ?? ""
+      self?.noteKind = reply.ok ? "ok" : "error"
+      self?.refresh()
+    }
+  }
+
+  func name(_ row: SheetRow) {
+    port = String(row.port)
+  }
+
+  private func post(_ path: String, _ body: [String: Any], done: @escaping (ClaimReply) -> Void) {
+    Task {
+      do {
+        var request = URLRequest(url: base.appending(path: path))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, _) = try await URLSession.shared.data(for: request)
+        done(try JSONDecoder().decode(ClaimReply.self, from: data))
+      } catch {
+        done(ClaimReply(ok: false, message: nil, error: "Porthold did not answer.", port: nil))
+      }
+    }
+  }
+
+  private func clock(_ iso: String?) -> String {
+    guard let iso, let date = ISO8601DateFormatter.frac.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return "" }
+    let format = DateFormatter()
+    format.timeStyle = .short
+    format.dateStyle = .none
+    return format.string(from: date)
+  }
+
+  private func ensureServer() async {
+    if await answering() { return }
+    guard let node = nodePath(), let resources = Bundle.main.resourceURL else {
+      summary = "Porthold needs Node 18 or newer."
+      return
+    }
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: node)
+    process.arguments = ["server.js"]
+    process.currentDirectoryURL = resources
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    try? process.run()
+    for _ in 0..<40 {
+      if await answering() { refresh(); return }
+      try? await Task.sleep(nanoseconds: 150_000_000)
+    }
+    summary = "Porthold did not start."
+  }
+
+  private func answering() async -> Bool {
+    do {
+      let (_, response) = try await URLSession.shared.data(from: base)
+      return ((response as? HTTPURLResponse)?.statusCode ?? 500) < 500
+    } catch {
+      return false
+    }
+  }
+
+  private func nodePath() -> String? {
+    if let resources = Bundle.main.resourceURL {
+      let saved = resources.appending(path: "node-path.txt")
+      if let text = try? String(contentsOf: saved, encoding: .utf8) {
+        let path = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if FileManager.default.isExecutableFile(atPath: path) { return path }
+      }
+    }
+    for path in ["/opt/homebrew/bin/node", "/usr/local/bin/node", "/usr/bin/node"] {
+      if FileManager.default.isExecutableFile(atPath: path) { return path }
+    }
+    return nil
+  }
+}
+
+private extension ISO8601DateFormatter {
+  static let frac: ISO8601DateFormatter = {
+    let format = ISO8601DateFormatter()
+    format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return format
+  }()
+}

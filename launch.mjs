@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { PORTHOLD_PORT } from "./lib/constants.js";
-import { resolveAppFolder } from "./lib/setup.js";
+import { macAppBundle, resolveAppFolder } from "./lib/setup.js";
 
 const execFileAsync = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -98,7 +98,9 @@ export function openWindow() {
     return;
   }
   if (process.platform === "darwin") {
-    spawn("open", [page], { detached: true, stdio: "ignore" }).unref();
+    const app = macAppBundle({ home: os.homedir() });
+    if (!existsSync(app)) throw new Error("Porthold.app is missing from Applications. Run setup on this Mac.");
+    spawn("open", [app], { detached: true, stdio: "ignore" }).unref();
     return;
   }
   if (process.platform === "win32") {
