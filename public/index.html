@@ -42,14 +42,16 @@
 
     <section class="below">
       <form id="claim-form">
-        <label>
+        <div class="ai-pick">
           <span>AI</span>
-          <select id="ai" name="ai">
-            <option>Grok Build</option>
-            <option>Claude</option>
-            <option>Codex</option>
-          </select>
-        </label>
+          <input id="ai" name="ai" type="hidden" value="Grok Build" />
+          <button type="button" id="ai-button" aria-haspopup="listbox" aria-expanded="false" aria-controls="ai-menu">Grok Build</button>
+          <ul id="ai-menu" role="listbox" hidden>
+            <li role="option" data-ai="Grok Build" aria-selected="true">Grok Build</li>
+            <li role="option" data-ai="Claude" aria-selected="false">Claude</li>
+            <li role="option" data-ai="Codex" aria-selected="false">Codex</li>
+          </ul>
+        </div>
         <label>
           <span>Project</span>
           <input id="project" name="project" type="text" maxlength="80" placeholder="Project name" autocomplete="off" />
@@ -82,7 +84,7 @@
           <button type="button" id="copy-use">Copy</button>
         </div>
         <h2>Log a port</h2>
-        <p class="lede">Porthold fills in the AI and project when it can see them. A port logged once stays logged until you clear it here. Click a column name to sort.</p>
+        <p class="lede">Porthold fills in the AI and project when it can see them. Each AI may hold at most 3 ports. A port logged once stays logged until you clear it here. Click a column name to sort.</p>
         <h2>Another AI on this computer</h2>
         <p class="lede">Choose the agents used on this computer, then install. That writes a rule for each one you pick.</p>
         <div class="ask">

@@ -29,6 +29,8 @@ const showHeld = document.querySelector("#show-held");
 const events = document.querySelector("#events");
 const form = document.querySelector("#claim-form");
 const aiInput = document.querySelector("#ai");
+const aiButton = document.querySelector("#ai-button");
+const aiMenu = document.querySelector("#ai-menu");
 const projectInput = document.querySelector("#project");
 const purposeInput = document.querySelector("#purpose");
 const portInput = document.querySelector("#port");
@@ -50,6 +52,7 @@ let heldOnly = false;
 let paintQueued = false;
 let sortKey = "port";
 let sortDir = "ascending";
+let aiMenuKey = "";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -74,6 +77,61 @@ function aiClass(name) {
   if (key === "claude") return "claude";
   if (key === "codex") return "codex";
   return "";
+}
+
+function aiChoices(agents) {
+  const names = ["Grok Build", "Claude", "Codex"];
+  for (const name of agents || []) {
+    if (name && !names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
+function setAi(name) {
+  const next = name || "Grok Build";
+  aiInput.value = next;
+  aiButton.textContent = next;
+  for (const option of aiMenu.querySelectorAll("[role=option]")) {
+    option.setAttribute("aria-selected", option.dataset.ai === next ? "true" : "false");
+  }
+}
+
+function closeAiMenu() {
+  aiMenu.hidden = true;
+  aiButton.setAttribute("aria-expanded", "false");
+}
+
+function openAiMenu() {
+  aiMenu.hidden = false;
+  aiButton.setAttribute("aria-expanded", "true");
+  const selected = aiMenu.querySelector("[aria-selected=true]") || aiMenu.querySelector("[role=option]");
+  selected?.focus();
+}
+
+function fillAiMenu(agents) {
+  const current = aiInput.value || "Grok Build";
+  const names = aiChoices(agents);
+  const key = names.join("|");
+  if (key === aiMenuKey && aiMenu.childElementCount) return;
+  aiMenuKey = key;
+  closeAiMenu();
+  aiMenu.replaceChildren();
+  for (const name of names) {
+    const option = el("li", "", name);
+    option.setAttribute("role", "option");
+    option.dataset.ai = name;
+    option.tabIndex = -1;
+    option.setAttribute("aria-selected", name === current ? "true" : "false");
+    aiMenu.append(option);
+  }
+  setAi(names.includes(current) ? current : names[0]);
+}
+
+function moveAi(step) {
+  const options = [...aiMenu.querySelectorAll("[role=option]")];
+  const index = Math.max(0, options.findIndex((option) => option === document.activeElement || option.getAttribute("aria-selected") === "true"));
+  const next = options[(index + step + options.length) % options.length];
+  next?.focus();
 }
 
 function buildRows() {
@@ -247,6 +305,7 @@ async function copyAsk(node, button) {
 function render(next) {
   state = next;
   fillAsks(state);
+  fillAiMenu(state.agents);
   nextPort.textContent = state.nextFree == null ? "Full" : String(state.nextFree);
   buildRows();
   renderEvents(state.events);
@@ -347,6 +406,48 @@ document.querySelector("#copy-download").addEventListener("click", () => copyAsk
 document.querySelector("#copy-use").addEventListener("click", () => copyAsk(askUse, document.querySelector("#copy-use")));
 document.querySelector("#copy-other").addEventListener("click", () => copyAsk(askOther, document.querySelector("#copy-other")));
 fillAsks(null);
+fillAiMenu();
+
+aiButton.addEventListener("click", () => {
+  if (aiMenu.hidden) openAiMenu();
+  else closeAiMenu();
+});
+aiMenu.addEventListener("click", (event) => {
+  event.stopPropagation();
+  const option = event.target.closest("[role=option]");
+  if (!option) return;
+  setAi(option.dataset.ai);
+  closeAiMenu();
+  aiButton.focus();
+});
+aiButton.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    openAiMenu();
+  }
+});
+aiMenu.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeAiMenu();
+    aiButton.focus();
+  } else if (event.key === "ArrowDown") {
+    event.preventDefault();
+    moveAi(1);
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    moveAi(-1);
+  } else if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    const option = document.activeElement?.closest?.("[role=option]");
+    if (option) setAi(option.dataset.ai);
+    closeAiMenu();
+    aiButton.focus();
+  }
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".ai-pick")) closeAiMenu();
+});
 
 for (const button of document.querySelectorAll(".head [data-sort]")) {
   button.setAttribute("aria-sort", button.dataset.sort === "port" ? "ascending" : "none");

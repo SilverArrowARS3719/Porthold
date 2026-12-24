@@ -89,13 +89,22 @@ struct SheetView: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .bottom, spacing: 10) {
         labeled("AI") {
-          Picker("AI", selection: $store.ai) {
-            Text("Grok Build").tag("Grok Build")
-            Text("Claude").tag("Claude")
-            Text("Codex").tag("Codex")
+          Menu {
+            Button("Grok Build") { store.ai = "Grok Build" }
+            Button("Claude") { store.ai = "Claude" }
+            Button("Codex") { store.ai = "Codex" }
+          } label: {
+            HStack {
+              Text(store.ai)
+              Spacer()
+              Text("▾")
+                .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+            }
+            .padding(6)
+            .frame(width: 140, alignment: .leading)
+            .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
           }
-          .labelsHidden()
-          .frame(width: 140)
+          .menuStyle(.borderlessButton)
         }
         labeled("Project") {
           TextField("Project name", text: $store.project)
@@ -130,7 +139,7 @@ struct SheetView: View {
         .frame(minHeight: 18, alignment: .leading)
       Text(store.summary)
         .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
-      Text("Log a port here yourself. Agents claim a port only when they start a server.")
+      Text("Each AI may hold at most 3 ports. Clear a port here when another project should use it.")
         .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
     }
     .padding(14)
