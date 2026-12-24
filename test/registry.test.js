@@ -20,7 +20,7 @@ test("one AI can hold at most 3 ports", async () => {
     }
     const blocked = await registry.claim({ ai: "Claude", project: "Fourth app", port: 4104 });
     assert.equal(blocked.status, 409);
-    assert.match(blocked.body.error, /already holds 3 ports/);
+    assert.match(blocked.body.error, /already holds too many ports/);
     assert.match(blocked.body.error, /at most 3/);
     const reused = await registry.claim({ ai: "Claude", project: "App 4101" });
     assert.equal(reused.status, 200);
