@@ -32,6 +32,20 @@ test("one AI can hold at most 3 ports", async () => {
   }
 });
 
+test("a taken port claim gets the next free port instead", async () => {
+  const { dir, registry } = tempRegistry();
+  try {
+    const first = await registry.claim({ ai: "Claude", project: "First", port: 4301 });
+    assert.equal(first.status, 200);
+    const next = await registry.claim({ ai: "Grok Build", project: "Second", port: 4301 });
+    assert.equal(next.status, 200);
+    assert.notEqual(next.body.port, 4301);
+    assert.equal(next.body.ok, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("adopting a listening port stops at 3 ports for that AI", async () => {
   const { dir, registry } = tempRegistry();
   try {

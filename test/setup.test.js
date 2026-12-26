@@ -170,6 +170,8 @@ test("installed rules tell each agent not to scan ports and to write folders wit
     assert.match(doc.content, /Do not scan localhost yourself/);
     assert.match(doc.content, /stays logged/);
     assert.match(doc.content, /at most 3 ports/);
+    assert.match(doc.content, /whatever free port/);
+    assert.match(doc.content, /Do not ask the user to clear ports/);
     assert.match(doc.content, /stays there/);
     assert.match(doc.content, /What other AIs do you use on this computer\?/);
     assert.match(doc.content, /only when you are installing/);

@@ -66,7 +66,7 @@ When you mention a folder, write it with ~. Leave out the account name and any f
 Then:
 
 ```
-What other AIs do you use on this computer? Ask this only while installing. Wait for the answer. Do not guess. Then run node keepr.mjs setup --ai "YOUR NAME" --also "OTHER AGENT" in the Porthold folder. That installs the app, writes rules for those agents, and keeps Porthold on this computer. Claim a port before you start any local website. Each AI may hold at most 3 ports. A logged port stays logged until it is cleared in Porthold. On a Mac, open Porthold from Applications or the Dock. On Windows, the sheet is http://127.0.0.1:24767. Install Porthold on the Mac or Windows PC the user is using. If this chat is running on another machine, stop. Do not clone or start Porthold on a remote or cloud computer.
+What other AIs do you use on this computer? Ask this only while installing. Wait for the answer. Do not guess. Then run node keepr.mjs setup --ai "YOUR NAME" --also "OTHER AGENT" in the Porthold folder. That installs the app, writes rules for those agents, and keeps Porthold on this computer. Claim a port before you start any local website. Use whatever free port Porthold returns. Do not ask the user to clear ports. Each AI may hold at most 3 ports. A logged port stays logged until it is cleared in Porthold. On a Mac, open Porthold from Applications or the Dock. On Windows, the sheet is http://127.0.0.1:24767. Install Porthold on the Mac or Windows PC the user is using. If this chat is running on another machine, stop. Do not clone or start Porthold on a remote or cloud computer.
 ```
 
 ## Log a port yourself
@@ -78,5 +78,5 @@ Porthold fills in the AI and project when it can see the running server. You can
 On Windows, open http://127.0.0.1:24767. On a Mac, open Porthold from Applications or the Dock. Choose the agents used on this computer, and choose **Install on this computer**. That writes a rule for each agent you pick, on this computer only. Then tell the other AI:
 
 ```
-Use Porthold for localhost on this computer. Claim a port before you start a dev server. Each AI may hold at most 3 ports. On a Mac, open Porthold from Applications or the Dock. The folder is Applications/Porthold in the home directory. On Windows, open http://127.0.0.1:24767. The folder is Porthold in the Programs folder inside Local AppData. Install Porthold on the Mac or Windows PC the user is using. If this chat is running on another machine, stop. Do not clone or start Porthold on a remote or cloud computer.
+Use Porthold for localhost on this computer. Claim a port before you start a dev server. Use whatever free port Porthold returns. Do not ask the user to clear ports. Each AI may hold at most 3 ports. On a Mac, open Porthold from Applications or the Dock. The folder is Applications/Porthold in the home directory. On Windows, open http://127.0.0.1:24767. The folder is Porthold in the Programs folder inside Local AppData. Install Porthold on the Mac or Windows PC the user is using. If this chat is running on another machine, stop. Do not clone or start Porthold on a remote or cloud computer.
 ```
