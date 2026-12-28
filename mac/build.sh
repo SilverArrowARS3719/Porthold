@@ -48,7 +48,26 @@ fi
 
 iconset="$work/AppIcon.iconset"
 mkdir -p "$iconset"
-python3 - "$iconset" <<'PY'
+logo="$source_folder/public/logo.png"
+if [ -f "$logo" ] && command -v sips >/dev/null 2>&1; then
+  for name_size in \
+    "icon_16x16.png:16" \
+    "diana.k@example.org:32" \
+    "icon_32x32.png:32" \
+    "ivan.p@example.net:64" \
+    "icon_128x128.png:128" \
+    "julia.r@example.org:256" \
+    "icon_256x256.png:256" \
+    "wendy.h@example.net:512" \
+    "icon_512x512.png:512" \
+    "walt.e@example.net:1024"
+  do
+    name="${name_size%%:*}"
+    size="${name_size##*:}"
+    sips -z "$size" "$size" "$logo" --out "$iconset/$name" >/dev/null
+  done
+else
+  python3 - "$iconset" <<'PY'
 import struct, zlib, sys, os
 out = sys.argv[1]
 
@@ -82,6 +101,7 @@ for name, size in (
 ):
     open(os.path.join(out, name), "wb").write(png(size))
 PY
+fi
 iconutil -c icns "$iconset" -o "$bundle/Contents/Resources/AppIcon.icns"
 
 codesign --force --deep -s - "$bundle" >/dev/null

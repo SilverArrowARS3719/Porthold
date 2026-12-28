@@ -1,8 +1,14 @@
 # Porthold
 
-A sheet of localhost ports on one computer. Ports 3000 through 9999. Each computer keeps its own list. Nothing leaves the machine.
+A sheet of localhost ports on one computer. Ports 3000 through 9999. Each computer keeps its own list. Nothing leaves the machine. There is no account and no database.
 
-Install it on the Mac or Windows PC you use. A chat running on another computer cannot put Porthold on that Mac or PC.
+Download it from the Porthold website. On a Mac the download is the Mac file. On a Windows PC the download is the Windows file. Install it on the Mac or Windows PC you use. A chat running on another computer cannot put Porthold on that Mac or PC.
+
+The website source is https://github.com/SilverArrowARS3719/Porthold-Website
+
+How to use Porthold on this computer: download the file for this Mac or Windows PC, install it once, then open Porthold. On a Mac, open Porthold from Applications or the Dock. On Windows, open Porthold from the Start menu. Before an AI starts a local website, it asks Porthold for a free port and uses that port.
+
+How to update: open Porthold first. If a newer version is ready, the sheet says Update available. Please type in your password to update the app. The port list stays on this computer after the update.
 
 The folder stays where you put it. On a Mac that is Applications/Porthold inside the home directory. Setup also puts Porthold.app in that Applications folder. On Windows that is Porthold inside the Programs folder in Local AppData.
 

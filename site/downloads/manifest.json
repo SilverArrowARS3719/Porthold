@@ -1,0 +1,12 @@
+{
+  "mac": {
+    "file": "Porthold-Mac.zip",
+    "label": "Mac",
+    "kind": "zip"
+  },
+  "windows": {
+    "file": "Porthold-Windows.zip",
+    "label": "Windows",
+    "kind": "zip"
+  }
+}

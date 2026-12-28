@@ -5,11 +5,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PORTHOLD_PORT } from "./lib/constants.js";
 import { createRegistry } from "./lib/registry.js";
-import { installWindowsApp } from "./launch.mjs";
+import { installWindowsApp, restartServer } from "./launch.mjs";
 import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
 import { readOwners } from "./lib/owners.js";
 import { installRules, rulesStatus } from "./lib/rules.js";
 import { macAppBundle } from "./lib/setup.js";
+import { applyUpdate, checkUpdate } from "./lib/update.js";
 
 let ownerCache = { at: 0, key: "", rows: [] };
 
@@ -45,6 +46,7 @@ const types = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".png": "image/png",
 };
 
 function send(res, status, body, type = "application/json; charset=utf-8") {
@@ -110,6 +112,25 @@ const server = http.createServer(async (req, res) => {
       await registry.adopt(claimsFromOwners(owners));
       const result = await registry.snapshot();
       send(res, 200, { ...result.state, agents, owners });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/update") {
+      send(res, 200, await checkUpdate(root));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/update") {
+      const body = await readBody(req);
+      try {
+        const result = await applyUpdate({ password: body.password, folder: root });
+        send(res, 200, result);
+        if (result.updated) {
+          setTimeout(() => {
+            restartServer(root).catch(() => {});
+          }, 400);
+        }
+      } catch (error) {
+        send(res, 400, { ok: false, error: error.message || "Please type in your password to update the app." });
+      }
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/rules") {

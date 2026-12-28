@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct SheetView: View {
@@ -5,9 +6,35 @@ struct SheetView: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      if store.updateAvailable {
+        HStack {
+          Text("Update available")
+            .font(.system(size: 13, weight: .bold))
+          Spacer()
+          Button("Update") { store.askPassword = true }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color(red: 0.953, green: 0.925, blue: 0.875))
+        .foregroundStyle(Color(red: 0.110, green: 0.102, blue: 0.086))
+      }
       header
       table
       footer
+    }
+    .sheet(isPresented: $store.askPassword) {
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Update available. Please type in your password to update the app.")
+        SecureField("Password", text: $store.password)
+        Text(store.updateNote)
+        HStack {
+          Button("Update") { store.runUpdate() }
+          Button("Cancel") { store.askPassword = false }
+        }
+      }
+      .padding(20)
+      .frame(width: 360)
     }
     .background(Color(red: 0.078, green: 0.075, blue: 0.067))
     .foregroundStyle(Color(red: 0.953, green: 0.925, blue: 0.875))
@@ -16,10 +43,19 @@ struct SheetView: View {
 
   private var header: some View {
     HStack(alignment: .bottom, spacing: 18) {
-      Text("PORTHOLD")
-        .font(.system(size: 11, weight: .bold))
-        .tracking(2.4)
-        .foregroundStyle(Color(red: 0.769, green: 0.518, blue: 0.114))
+      HStack(spacing: 8) {
+        if let url = Bundle.main.url(forResource: "logo", withExtension: "png", subdirectory: "public"),
+           let image = NSImage(contentsOf: url) {
+          Image(nsImage: image)
+            .resizable()
+            .frame(width: 28, height: 28)
+            .clipShape(RoundedRectangle(cornerRadius: 7))
+        }
+        Text("PORTHOLD")
+          .font(.system(size: 11, weight: .bold))
+          .tracking(2.4)
+          .foregroundStyle(Color(red: 0.769, green: 0.518, blue: 0.114))
+      }
       Spacer()
       VStack(alignment: .trailing, spacing: 2) {
         Text("NEXT FREE")

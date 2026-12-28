@@ -515,9 +515,63 @@ installButton.addEventListener("click", async () => {
   }
 });
 
+const updateBanner = document.querySelector("#update-banner");
+const updateDialog = document.querySelector("#update-dialog");
+const updateForm = document.querySelector("#update-form");
+const updatePassword = document.querySelector("#update-password");
+const updateNote = document.querySelector("#update-note");
+const updateOpen = document.querySelector("#update-open");
+const updateCancel = document.querySelector("#update-cancel");
+
+async function checkForUpdate() {
+  try {
+    const response = await fetch("/api/update");
+    const data = await response.json();
+    updateBanner.hidden = !data.available;
+  } catch {
+    updateBanner.hidden = true;
+  }
+}
+
+updateOpen.addEventListener("click", () => {
+  updateNote.textContent = "";
+  updatePassword.value = "";
+  updateDialog.showModal();
+  updatePassword.focus();
+});
+updateCancel.addEventListener("click", () => updateDialog.close());
+updateForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const password = updatePassword.value;
+  if (!password) {
+    updateNote.textContent = "Please type in your password to update the app.";
+    updateNote.className = "form-note error";
+    return;
+  }
+  updateNote.textContent = "Updating…";
+  updateNote.className = "form-note";
+  try {
+    const response = await fetch("/api/update", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    const data = await response.json();
+    if (!data.ok) throw new Error(data.error || "Please type in your password to update the app.");
+    updateNote.textContent = data.message || "Porthold is updated.";
+    updateNote.className = "form-note";
+    if (data.updated) setTimeout(() => location.reload(), 1200);
+    else updateDialog.close();
+  } catch (error) {
+    updateNote.textContent = error.message;
+    updateNote.className = "form-note error";
+  }
+});
+
 refresh().catch(() => {
   summary.textContent = "Porthold isn't answering.";
 });
+checkForUpdate().catch(() => {});
 loadRules().catch(() => {
   ruleView.textContent = "Could not load the rules.";
 });

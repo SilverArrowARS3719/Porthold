@@ -54,6 +54,10 @@ final class Store: ObservableObject {
   @Published var project = ""
   @Published var purpose = ""
   @Published var port = ""
+  @Published var updateAvailable = false
+  @Published var askPassword = false
+  @Published var password = ""
+  @Published var updateNote = ""
 
   private let base = URL(string: "http://127.0.0.1:24767")!
   private var state: PortState?
@@ -62,6 +66,7 @@ final class Store: ObservableObject {
   func start() {
     Task { await ensureServer() }
     refresh()
+    checkUpdate()
     timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
       Task { @MainActor in self?.refresh() }
     }
@@ -156,6 +161,48 @@ final class Store: ObservableObject {
 
   func name(_ row: SheetRow) {
     port = String(row.port)
+  }
+
+  func checkUpdate() {
+    Task {
+      do {
+        let (data, _) = try await URLSession.shared.data(from: base.appending(path: "api/update"))
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        updateAvailable = json?["available"] as? Bool ?? false
+      } catch {
+        updateAvailable = false
+      }
+    }
+  }
+
+  func runUpdate() {
+    if password.isEmpty {
+      updateNote = "Please type in your password to update the app."
+      return
+    }
+    updateNote = "Updating…"
+    Task {
+      do {
+        var request = URLRequest(url: base.appending(path: "api/update"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["password": password])
+        let (data, _) = try await URLSession.shared.data(for: request)
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        if json?["ok"] as? Bool == true {
+          updateNote = json?["message"] as? String ?? "Porthold is updated."
+          password = ""
+          if json?["updated"] as? Bool == true {
+            askPassword = false
+            updateAvailable = false
+          }
+        } else {
+          updateNote = json?["error"] as? String ?? "Please type in your password to update the app."
+        }
+      } catch {
+        updateNote = "Porthold did not answer."
+      }
+    }
   }
 
   private func post(_ path: String, _ body: [String: Any], done: @escaping (ClaimReply) -> Void) {

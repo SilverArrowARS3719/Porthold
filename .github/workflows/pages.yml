@@ -1,0 +1,46 @@
+name: Download site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/pack.mjs
+      - run: bash mac/make-dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: site/downloads/Porthold.dmg
+
+  site:
+    needs: mac
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: sudo apt-get update && sudo apt-get install -y zip
+      - run: node scripts/pack.mjs
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-dmg
+          path: site/downloads
+      - run: node scripts/pack.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
