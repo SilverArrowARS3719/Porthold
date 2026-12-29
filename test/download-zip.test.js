@@ -33,22 +33,22 @@ test("the Windows zip includes the installer and the app", () => {
   assert.equal(names.some((name) => name.endsWith("lib/rules.js")), true);
 });
 
-test("the Mac zip includes the installer and the app", () => {
-  const names = zipNames(path.join(downloads, "Porthold-Mac.zip")).map((name) => name.replaceAll("\\", "/"));
-  assert.equal(names.some((name) => name.endsWith("Install Porthold.command")), true);
-  assert.equal(names.some((name) => name.endsWith("install.sh")), true);
-  assert.equal(names.some((name) => name.endsWith("server.js")), true);
-  assert.equal(names.some((name) => name.endsWith("mac/build.sh")), true);
-  assert.equal(names.some((name) => name.endsWith("public/logo.png")), true);
+test("the Mac download is a real disk image and no Mac zip is left", () => {
+  const body = fs.readFileSync(path.join(downloads, "Porthold.dmg"));
+  assert.equal(body.subarray(-512, -508).toString(), "koly");
+  assert.equal(fs.existsSync(path.join(downloads, "Porthold-Mac.zip")), false);
+  for (const name of ["index.html", "download.html", "app.js", "boot.js", "version.json"]) {
+    assert.equal(fs.readFileSync(path.join(root, "site", name), "utf8").includes("Porthold-Mac.zip"), false, name);
+  }
 });
 
 test("the download manifest names both computer files", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(downloads, "manifest.json"), "utf8"));
   assert.equal(manifest.windows.file, "Porthold-Windows.zip");
-  assert.equal(manifest.mac.file === "Porthold-Mac.zip" || manifest.mac.file === "Porthold.dmg", true);
+  assert.equal(manifest.mac.file, "Porthold.dmg");
 });
 
-test("neither download zip is empty", () => {
+test("neither download is empty", () => {
   assert.equal(fs.statSync(path.join(downloads, "Porthold-Windows.zip")).size > 1000, true);
-  assert.equal(fs.statSync(path.join(downloads, "Porthold-Mac.zip")).size > 1000, true);
+  assert.equal(fs.statSync(path.join(downloads, "Porthold.dmg")).size > 1000, true);
 });

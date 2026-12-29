@@ -99,6 +99,7 @@ struct SheetView: View {
   private var table: some View {
     VStack(spacing: 0) {
       row(port: "Port", status: "Status", ai: "AI", project: "Project", purpose: "Purpose", since: "Since", header: true)
+        .padding(.trailing, 118)
       ScrollView {
         LazyVStack(spacing: 0) {
           ForEach(store.rows) { item in

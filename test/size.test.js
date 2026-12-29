@@ -36,9 +36,9 @@ test("the Windows download stays under 400 MB", () => {
 });
 
 test("the Mac download stays under 400 MB", () => {
-  const size = fs.statSync(path.join(root, "site", "downloads", "Porthold-Mac.zip")).size;
+  const size = fs.statSync(path.join(root, "site", "downloads", "Porthold.dmg")).size;
   assert.equal(size < LIMIT, true);
-  assert.equal(size < 5 * 1024 * 1024, true);
+  assert.equal(size < 100 * 1024 * 1024, true);
 });
 
 test("the Porthold app files stay under 400 MB", () => {

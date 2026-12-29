@@ -39,8 +39,8 @@ test("the Windows download zip exists and is not empty", () => {
   assert.equal(fs.statSync(file).size > 1000, true);
 });
 
-test("the Mac download zip exists and is not empty", () => {
-  const file = path.join(site, "downloads", "Porthold-Mac.zip");
+test("the Mac disk image exists and is not empty", () => {
+  const file = path.join(site, "downloads", "Porthold.dmg");
   assert.equal(fs.existsSync(file), true);
   assert.equal(fs.statSync(file).size > 1000, true);
 });

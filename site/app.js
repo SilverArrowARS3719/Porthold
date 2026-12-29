@@ -12,10 +12,10 @@ async function loadManifest() {
     const response = await fetch("downloads/manifest.json", { cache: "no-store" });
     if (response.ok) return response.json();
   } catch {
-    // The page still has the default zip links.
+    // The page still has the default download links.
   }
   return {
-    mac: { file: "Porthold-Mac.zip", label: "Mac", kind: "zip" },
+    mac: { file: "Porthold.dmg", label: "Mac", kind: "dmg" },
     windows: { file: "Porthold-Windows.zip", label: "Windows", kind: "zip" },
   };
 }
@@ -52,10 +52,6 @@ const macLink = document.querySelector("[data-mac-file]");
 if (macLink) {
   macLink.href = fileHref(manifest.mac);
   macLink.setAttribute("download", manifest.mac.file);
-  const note = document.querySelector("[data-mac-note]");
-  if (note && manifest.mac.kind === "dmg") {
-    note.textContent = "Open the disk image, then run Install Porthold. Porthold.app goes in Applications inside the home directory.";
-  }
 }
 
 const windowsLink = document.querySelector("[data-windows-file]");

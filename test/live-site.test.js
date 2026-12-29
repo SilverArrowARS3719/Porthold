@@ -60,12 +60,11 @@ test("the live Windows download is a zip", async () => {
   assert.equal(file.body[1], 0x4b);
 });
 
-test("the live Mac download is a zip", async () => {
-  const file = await get("/downloads/Porthold-Mac.zip");
+test("the live Mac download is a disk image", async () => {
+  const file = await get("/downloads/Porthold.dmg");
   assert.equal(file.status, 200);
-  assert.equal(file.body.length > 1000, true);
-  assert.equal(file.body[0], 0x50);
-  assert.equal(file.body[1], 0x4b);
+  assert.equal(file.type, "application/x-apple-diskimage");
+  assert.equal(file.body.subarray(-512, -508).toString(), "koly");
 });
 
 test("the live version feed stays on the website", async () => {
@@ -74,7 +73,7 @@ test("the live version feed stays on the website", async () => {
   const data = JSON.parse(feed.text);
   assert.equal(data.version, "1.0.0");
   assert.equal(data.windows, "downloads/Porthold-Windows.zip");
-  assert.equal(data.mac, "downloads/Porthold-Mac.zip");
+  assert.equal(data.mac, "downloads/Porthold.dmg");
 });
 
 test("a missing live page returns not found", async () => {

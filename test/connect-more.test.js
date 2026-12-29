@@ -222,11 +222,12 @@ test("19 the packed Windows zip contains connect.js, rules.js, and the placehold
   assert.equal(names.some((name) => name.endsWith("Install Porthold.cmd")), true);
 });
 
-test("20 the packed Mac zip contains connect.js and the installer", () => {
-  const names = zipNames(path.join(root, "site", "downloads", "Porthold-Mac.zip"));
-  assert.equal(names.some((name) => name.endsWith("lib/connect.js")), true);
-  assert.equal(names.some((name) => name.endsWith("Install Porthold.command")), true);
-  assert.equal(names.some((name) => name.endsWith("public/logo.png")), true);
+test("20 the Mac app carries the connect code and installs it by itself", () => {
+  const build = read(path.join(root, "mac", "build.sh"));
+  const installer = read(path.join(root, "mac", "Sources", "Installer.swift"));
+  assert.match(build, /server\.js keepr\.mjs launch\.mjs package\.json lib public/);
+  assert.match(installer, /"server\.js", "keepr\.mjs", "launch\.mjs", "package\.json", "lib", "public"/);
+  assert.match(read(path.join(root, "mac", "Sources", "Store.swift")), /Installer\.install/);
 });
 
 test("21 the live Windows download connects Claude, Grok Build, and ChatGPT", async () => {
@@ -253,19 +254,13 @@ test("21 the live Windows download connects Claude, Grok Build, and ChatGPT", as
   }
 });
 
-test("22 the live Mac download contains the connect code", async () => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-live-mac-"));
-  try {
-    const zipPath = path.join(work, "Porthold-Mac.zip");
-    await downloadZip(`${site}/downloads/Porthold-Mac.zip`, zipPath);
-    unpack(zipPath, work);
-    const unpacked = path.join(work, "Porthold");
-    assert.equal(fs.existsSync(path.join(unpacked, "lib", "connect.js")), true);
-    assert.equal(fs.existsSync(path.join(unpacked, "lib", "rules.js")), true);
-    assert.equal(fs.readFileSync(path.join(unpacked, "server.js"), "utf8").includes("connectAll()"), true);
-  } finally {
-    fs.rmSync(work, { recursive: true, force: true });
-  }
+test("22 the live Mac download button serves a disk image", async () => {
+  const manifest = await (await fetch(`${site}/downloads/manifest.json`, { cache: "no-store" })).json();
+  assert.equal(manifest.mac.kind, "dmg");
+  const response = await fetch(`${site}/downloads/${manifest.mac.file}`, { cache: "no-store" });
+  assert.equal(response.status, 200);
+  const body = Buffer.from(await response.arrayBuffer());
+  assert.equal(body.subarray(-512, -508).toString(), "koly");
 });
 
 test("23 the live download page says opening Porthold connects the AIs", async () => {

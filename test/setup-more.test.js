@@ -73,10 +73,10 @@ test("the Mac installer stays on this Mac", () => {
   assert.match(text, /Node 18/);
 });
 
-test("the pack script writes both download zips", () => {
+test("the pack script offers the Windows zip and the Mac disk image", () => {
   const text = fs.readFileSync(new URL("../scripts/pack.mjs", import.meta.url), "utf8");
   assert.match(text, /Porthold-Windows\.zip/);
-  assert.match(text, /Porthold-Mac\.zip/);
+  assert.match(text, /file: "Porthold\.dmg"/);
 });
 
 test("the Mac disk image script refuses to run off a Mac", () => {

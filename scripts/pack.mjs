@@ -14,12 +14,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1"
 if errorlevel 1 pause
 `;
 
-const MAC_INSTALL = `#!/bin/bash
-set -euo pipefail
-cd "$(dirname "$0")"
-bash ./install.sh
-`;
-
 function copyEntries(dest) {
   fs.mkdirSync(dest, { recursive: true });
   for (const name of APP_ENTRIES) {
@@ -51,13 +45,13 @@ function zipFolder(source, zipPath) {
   if (result.status !== 0) throw new Error(`Could not write ${path.basename(zipPath)}.`);
 }
 
+// The Mac download is always the disk image built by mac/make-dmg.sh.
 function writeManifest() {
-  const macDmg = path.join(downloads, "Porthold.dmg");
-  const mac = fs.existsSync(macDmg)
-    ? { file: "Porthold.dmg", label: "Mac", kind: "dmg" }
-    : { file: "Porthold-Mac.zip", label: "Mac", kind: "zip" };
+  if (!fs.existsSync(path.join(downloads, "Porthold.dmg"))) {
+    console.warn("Porthold.dmg is missing. Build it on a Mac with: bash mac/make-dmg.sh");
+  }
   const manifest = {
-    mac,
+    mac: { file: "Porthold.dmg", label: "Mac", kind: "dmg" },
     windows: { file: "Porthold-Windows.zip", label: "Windows", kind: "zip" },
   };
   fs.writeFileSync(path.join(downloads, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -71,21 +65,7 @@ try {
   copyEntries(windowsDir);
   fs.writeFileSync(path.join(windowsDir, "Install Porthold.cmd"), WINDOWS_INSTALL);
   zipFolder(windowsDir, path.join(downloads, "Porthold-Windows.zip"));
-
-  fs.rmSync(windowsDir, { recursive: true, force: true });
-  const macDir = path.join(work, "Porthold");
-  copyEntries(macDir);
-  fs.writeFileSync(path.join(macDir, "Install Porthold.command"), MAC_INSTALL, { mode: 0o755 });
-  zipFolder(macDir, path.join(downloads, "Porthold-Mac.zip"));
-
-  const payload = path.join(root, "dist", "mac-payload");
-  fs.rmSync(payload, { recursive: true, force: true });
-  copyEntries(path.join(payload, "Porthold"));
-  fs.writeFileSync(path.join(payload, "Porthold", "Install Porthold.command"), MAC_INSTALL, { mode: 0o755 });
-  fs.writeFileSync(
-    path.join(payload, "Read me.txt"),
-    "Open Install Porthold.command. Porthold stays in Applications/Porthold inside the home directory.\n",
-  );
+  fs.rmSync(path.join(downloads, "Porthold-Mac.zip"), { force: true });
 
   const manifest = writeManifest();
   console.log(`Windows  ${manifest.windows.file}`);

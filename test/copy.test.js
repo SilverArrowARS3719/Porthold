@@ -100,7 +100,7 @@ test("the download site does not link to GitHub", () => {
 
 test("download files for both computers are present", () => {
   assert.equal(fs.existsSync(new URL("../site/downloads/Porthold-Windows.zip", import.meta.url)), true);
-  assert.equal(fs.existsSync(new URL("../site/downloads/Porthold-Mac.zip", import.meta.url)), true);
+  assert.equal(fs.existsSync(new URL("../site/downloads/Porthold.dmg", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/assets/sheet.png", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/assets/held.png", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/assets/log.png", import.meta.url)), true);
