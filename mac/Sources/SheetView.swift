@@ -43,18 +43,19 @@ struct SheetView: View {
 
   private var header: some View {
     HStack(alignment: .bottom, spacing: 18) {
-      HStack(spacing: 8) {
+      HStack(spacing: 12) {
         if let url = Bundle.main.url(forResource: "logo", withExtension: "png", subdirectory: "public"),
            let image = NSImage(contentsOf: url) {
           Image(nsImage: image)
             .resizable()
-            .frame(width: 28, height: 28)
-            .clipShape(RoundedRectangle(cornerRadius: 7))
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
+            .frame(width: 56, height: 56)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
         }
-        Text("PORTHOLD")
-          .font(.system(size: 11, weight: .bold))
-          .tracking(2.4)
-          .foregroundStyle(Color(red: 0.769, green: 0.518, blue: 0.114))
+        Text("Porthold")
+          .font(.system(size: 22, weight: .bold))
+          .foregroundStyle(Color(red: 0.961, green: 0.949, blue: 0.925))
       }
       Spacer()
       VStack(alignment: .trailing, spacing: 2) {
@@ -126,9 +127,9 @@ struct SheetView: View {
       HStack(alignment: .bottom, spacing: 10) {
         labeled("AI") {
           Menu {
-            Button("Grok Build") { store.ai = "Grok Build" }
-            Button("Claude") { store.ai = "Claude" }
-            Button("Codex") { store.ai = "Codex" }
+            ForEach(["Grok Build", "Claude", "Codex", "ChatGPT", "T3 Code", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue"], id: \.self) { name in
+              Button(name) { store.ai = name }
+            }
           } label: {
             HStack {
               Text(store.ai)
@@ -175,8 +176,13 @@ struct SheetView: View {
         .frame(minHeight: 18, alignment: .leading)
       Text(store.summary)
         .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
-      Text("Each AI may hold at most 3 ports. Clear a port here when another project should use it.")
-        .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+      HStack {
+        Text("Each AI may hold at most 3 ports. Clear a port here when another project should use it.")
+          .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+        Spacer()
+        Text("Porthold™ 2027")
+          .foregroundStyle(Color(red: 0.788, green: 0.753, blue: 0.698))
+      }
     }
     .padding(14)
   }

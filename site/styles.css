@@ -50,20 +50,14 @@ h1, h2, h3, p { margin: 0; }
   gap: 0.65rem;
   text-decoration: none;
   font-weight: 750;
-  font-size: 1.15rem;
+  font-size: 1.4rem;
   color: var(--ink);
 }
 .logo {
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 0.7rem;
-  box-shadow: 0 6px 16px rgba(16, 32, 22, 0.16);
-  animation: sway 3.6s ease-in-out infinite;
-}
-@keyframes sway {
-  0%, 100% { transform: translateX(0); }
-  35% { transform: translateX(-3px); }
-  70% { transform: translateX(3px); }
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.72rem;
+  box-shadow: 0 4px 14px rgba(16, 32, 22, 0.12);
 }
 .top nav {
   display: flex;
@@ -78,6 +72,7 @@ h1, h2, h3, p { margin: 0; }
   white-space: nowrap;
 }
 .top nav a:hover { color: #07140c; }
+.top nav a.download:hover { color: var(--btn-ink); }
 
 .download {
   display: inline-flex;
@@ -240,8 +235,5 @@ footer a { margin-left: 0.9rem; color: var(--ink); font-weight: 700; }
   .top { flex-wrap: wrap; }
   .top nav { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 0.7rem 1rem; }
   footer { flex-direction: column; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .logo { animation: none; }
+  .logo { width: 2.75rem; height: 2.75rem; border-radius: 0.6rem; }
 }

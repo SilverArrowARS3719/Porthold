@@ -98,7 +98,8 @@ export function openWindow() {
     return;
   }
   if (process.platform === "darwin") {
-    const app = macAppBundle({ home: os.homedir() });
+    const shared = "/Applications/Porthold.app";
+    const app = existsSync(shared) ? shared : macAppBundle({ home: os.homedir() });
     if (!existsSync(app)) throw new Error("Porthold.app is missing from Applications. Run setup on this Mac.");
     spawn("open", [app], { detached: true, stdio: "ignore" }).unref();
     return;

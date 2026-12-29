@@ -24,31 +24,46 @@ const phrases = [
   ["index", "Let each AI claim a port"],
   ["index", "How to update"],
   ["index", "Look for Update available"],
-  ["index", "Type your password"],
-  ["index", "Please type in your password to update the app"],
+  ["index", "Porthold™ 2027"],
   ["index", "Done by RAM"],
   ["index", "no database"],
   ["index", "assets/logo.png"],
-  ["index", "Porthold-Website"],
   ["download", "Download for Mac"],
   ["download", "Download for Windows"],
   ["download", "assets/logo.png"],
+  ["download", "Porthold™ 2027"],
   ["download", "Done by RAM"],
   ["css", "#d7ebcf"],
   ["css", "repeating-radial-gradient"],
-  ["css", "sway"],
+  ["css", "a.download:hover"],
   ["app", "downloadLabel"],
   ["boot", "Download for Windows"],
   ["readme", "How to use Porthold on this computer"],
   ["readme", "How to update"],
-  ["readme", "Please type in your password to update the app"],
+  ["siteReadme", "How to update"],
   ["siteReadme", "Done by RAM"],
+  ["publicPage", "Porthold™ 2027"],
   ["publicPage", "/logo.png"],
   ["publicPage", "Update available"],
-  ["publicCss", "sway"],
+  ["publicCss", ".trademark"],
   ["version", "1.0.0"],
-  ["favicon", "#1f4d32"],
+  ["favicon", "#0a0a0c"],
+  ["favicon", "#f5f2ec"],
 ];
+
+test("the logo stays still in the app and on the website", () => {
+  for (const css of [files.css, files.publicCss]) {
+    assert.equal(/animation|@keyframes|sway/.test(css), false);
+  }
+});
+
+test("the trademark sits at the bottom, below the header", () => {
+  for (const page of [files.index, files.download, files.publicPage]) {
+    const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+    assert.equal(header.includes("2027"), false);
+    assert.equal(page.indexOf("Porthold™ 2027") > page.indexOf("</header>"), true);
+  }
+});
 
 for (const [file, phrase] of phrases) {
   test(`${file} includes ${phrase}`, () => {
@@ -69,6 +84,20 @@ test("the site does not show a personal path", () => {
   }
 });
 
+test("the download site update copy does not ask for a password", () => {
+  for (const text of [files.index, files.siteReadme]) {
+    assert.equal(/password/i.test(text), false);
+  }
+});
+
+test("the download site does not link to GitHub", () => {
+  for (const text of [files.index, files.download, files.siteReadme]) {
+    assert.equal(text.includes("github.com"), false);
+    assert.equal(text.includes("GitHub"), false);
+    assert.equal(text.includes("Porthold-Website"), false);
+  }
+});
+
 test("download files for both computers are present", () => {
   assert.equal(fs.existsSync(new URL("../site/downloads/Porthold-Windows.zip", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/downloads/Porthold-Mac.zip", import.meta.url)), true);
@@ -77,4 +106,6 @@ test("download files for both computers are present", () => {
   assert.equal(fs.existsSync(new URL("../site/assets/log.png", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/assets/logo.png", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../public/logo.png", import.meta.url)), true);
+  assert.equal(fs.existsSync(new URL("../site/favicon.ico", import.meta.url)), true);
+  assert.equal(fs.existsSync(new URL("../public/favicon.ico", import.meta.url)), true);
 });

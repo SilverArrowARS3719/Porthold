@@ -39,9 +39,6 @@ const installButton = document.querySelector("#install");
 const tabs = document.querySelector("#tabs");
 const ruleView = document.querySelector("#rule-view");
 const rulePath = document.querySelector("#rule-path");
-const repoLink = document.querySelector("#repo-link");
-const askDownload = document.querySelector("#ask-download");
-const askUse = document.querySelector("#ask-use");
 const askOther = document.querySelector("#ask-other");
 
 let rules = [];
@@ -80,7 +77,7 @@ function aiClass(name) {
 }
 
 function aiChoices(agents) {
-  const names = ["Grok Build", "Claude", "Codex"];
+  const names = ["Grok Build", "Claude", "Codex", "ChatGPT", "Cursor", "T3 Code", "Ghostty", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue"];
   for (const name of agents || []) {
     if (name && !names.includes(name)) names.push(name);
   }
@@ -260,12 +257,13 @@ let picksReady = false;
 
 function fillAgentPicks(agents) {
   const saved = new Set(agents || []);
+  if (saved.has("Grok Build")) saved.add("Cursor");
   if (picksReady || !saved.size) return;
   picksReady = true;
   for (const box of document.querySelectorAll("#agent-picks input[type=checkbox]")) {
     box.checked = saved.has(box.value);
   }
-  const known = new Set(["Grok Build", "Claude", "Codex"]);
+  const known = new Set(["Grok Build", "Claude", "Codex", "ChatGPT", "Cursor", "T3 Code", "Ghostty", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue"]);
   const extra = [...saved].filter((name) => !known.has(name));
   const other = document.querySelector("#other-agent");
   if (other && extra.length) other.value = extra.join(", ");
@@ -274,19 +272,7 @@ function fillAgentPicks(agents) {
 function fillAsks(next) {
   const setup = next?.setup || {};
   fillAgentPicks(next?.agents);
-  const url = String(next?.repoUrl || "").trim();
-  askDownload.textContent = setup.download || "";
-  askUse.textContent = setup.use || "";
   askOther.textContent = setup.other || "";
-  if (url) {
-    repoLink.hidden = false;
-    repoLink.href = url;
-    repoLink.textContent = url.replace(/^https?:\/\//, "");
-  } else {
-    repoLink.hidden = true;
-    repoLink.removeAttribute("href");
-    repoLink.textContent = "";
-  }
 }
 
 async function copyAsk(node, button) {
@@ -402,8 +388,6 @@ function setHeld(next) {
   buildRows();
 }
 
-document.querySelector("#copy-download").addEventListener("click", () => copyAsk(askDownload, document.querySelector("#copy-download")));
-document.querySelector("#copy-use").addEventListener("click", () => copyAsk(askUse, document.querySelector("#copy-use")));
 document.querySelector("#copy-other").addEventListener("click", () => copyAsk(askOther, document.querySelector("#copy-other")));
 fillAsks(null);
 fillAiMenu();

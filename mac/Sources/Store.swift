@@ -80,7 +80,7 @@ final class Store: ObservableObject {
         state = try JSONDecoder().decode(PortState.self, from: data)
         rebuild()
       } catch {
-        summary = "Porthold isn't answering."
+        if state != nil { summary = "Porthold isn't answering." }
       }
     }
   }
@@ -229,19 +229,31 @@ final class Store: ObservableObject {
   }
 
   private func ensureServer() async {
-    if await answering() { return }
-    guard let node = nodePath(), let resources = Bundle.main.resourceURL else {
+    guard let resources = Bundle.main.resourceURL else { return }
+    var folder = resources
+    var runtime = nodePath()
+    let bundled = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/node")
+    if FileManager.default.isExecutableFile(atPath: bundled.path) {
+      let home = FileManager.default.homeDirectoryForCurrentUser
+      let installed = await Task.detached { () -> InstalledServer? in
+        try? Installer.install(resources: resources, bundledNode: bundled, home: home)
+      }.value
+      folder = installed?.folder ?? resources
+      runtime = installed?.node ?? bundled.path
+    }
+    if await answering() { refresh(); return }
+    guard let node = runtime else {
       summary = "Porthold needs Node 18 or newer."
       return
     }
     let process = Process()
     process.executableURL = URL(fileURLWithPath: node)
     process.arguments = ["server.js"]
-    process.currentDirectoryURL = resources
+    process.currentDirectoryURL = folder
     process.standardOutput = FileHandle.nullDevice
     process.standardError = FileHandle.nullDevice
     try? process.run()
-    for _ in 0..<40 {
+    for _ in 0..<100 {
       if await answering() { refresh(); return }
       try? await Task.sleep(nanoseconds: 150_000_000)
     }

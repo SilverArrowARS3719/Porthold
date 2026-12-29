@@ -61,28 +61,35 @@ h1, h2, p { margin: 0; }
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.75rem;
 }
 .logo {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.5rem;
-  animation: sway 3.6s ease-in-out infinite;
-}
-@keyframes sway {
-  0%, 100% { transform: translateX(0); }
-  35% { transform: translateX(-3px); }
-  70% { transform: translateX(3px); }
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 1px #3a342c;
 }
 .mark {
-  color: var(--amber);
-  font-size: 0.72rem;
+  color: #f5f2ec;
+  font-size: 1.35rem;
   font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
 }
-@media (prefers-reduced-motion: reduce) {
-  .logo { animation: none; }
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  margin-bottom: 0.6rem;
+}
+.status-line .summary { margin-bottom: 0; }
+.trademark {
+  margin-left: auto;
+  color: #c9c0b2;
+  font-size: 0.88rem;
+  white-space: nowrap;
 }
 .next { margin-left: auto; color: #a39888; font-size: 0.84rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .next strong {
@@ -111,7 +118,7 @@ h1, h2, p { margin: 0; }
   background: var(--bg);
   color: #f3ecdf;
   border-top: 1px solid #2a261f;
-  height: calc(100vh - 11.5rem);
+  height: calc(100vh - 15.5rem);
   display: flex;
   flex-direction: column;
   min-height: 280px;

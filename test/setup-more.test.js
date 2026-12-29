@@ -55,10 +55,10 @@ test("homePlace writes folders with a tilde", () => {
   assert.equal(homePlace(docs[0].file).startsWith("~/"), true);
 });
 
-test("a Gemini rule is written under the home porthold folder", () => {
+test("a Gemini rule is written to the Gemini instruction file", () => {
   const docs = ruleDocuments(["Gemini"]);
   assert.equal(docs.length, 1);
-  assert.match(homePlace(docs[0].file), /~\/.porthold\/agents\/gemini\.md/);
+  assert.match(homePlace(docs[0].file), /~\/.gemini\/GEMINI\.md/);
 });
 
 test("the Windows installer stays on this PC", () => {
@@ -84,8 +84,9 @@ test("the Mac disk image script refuses to run off a Mac", () => {
   assert.match(text, /Build Porthold.dmg on a Mac/);
 });
 
-test("the pages workflow publishes the site folder", () => {
+test("the Mac workflow builds and tests the disk image on a Mac", () => {
   const text = fs.readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
-  assert.match(text, /path: site/);
+  assert.match(text, /make-dmg\.sh/);
+  assert.match(text, /test-dmg\.sh/);
   assert.match(text, /macos-latest/);
 });

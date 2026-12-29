@@ -16,6 +16,21 @@ const aliases = [
   ["Claude Code", "Claude"],
   ["codex", "Codex"],
   ["Codex", "Codex"],
+  ["chatgpt", "ChatGPT"],
+  ["ChatGPT", "ChatGPT"],
+  ["chat gpt", "ChatGPT"],
+  ["t3 code", "T3 Code"],
+  ["T3 Code", "T3 Code"],
+  ["ghostty", "Ghostty"],
+  ["ghostly", "Ghostty"],
+  ["antigravity", "Antigravity"],
+  ["google antigravity", "Antigravity"],
+  ["gemini", "Gemini"],
+  ["windsurf", "Windsurf"],
+  ["opencode", "OpenCode"],
+  ["cline", "Cline"],
+  ["roo code", "Roo Code"],
+  ["continue", "Continue"],
 ];
 
 for (const [input, expected] of aliases) {
@@ -30,7 +45,7 @@ test("an empty agent name stays empty", () => {
 });
 
 test("an unknown agent keeps its own name", () => {
-  assert.equal(normalizeAgent("Gemini"), "Gemini");
+  assert.equal(normalizeAgent("Helper Bot"), "Helper Bot");
 });
 
 test("extra spaces in an agent name are collapsed", () => {

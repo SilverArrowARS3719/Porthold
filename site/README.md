@@ -6,8 +6,8 @@ Open `index.html` to see the page. On a Mac the download button says Download fo
 
 How to use Porthold on this computer: download the file for this computer, install it once, then open Porthold.
 
-How to update: open Porthold. If a newer version is ready, the sheet says Update available. Please type in your password to update the app.
+How to update: open Porthold. If a newer version is ready, the sheet says Update available. Click Update.
 
-The app source is https://github.com/SilverArrowARS3719/Porthold
+Porthold™ 2027
 
 Done by RAM

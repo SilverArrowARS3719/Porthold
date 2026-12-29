@@ -7,8 +7,9 @@ import { PORTHOLD_PORT } from "./lib/constants.js";
 import { createRegistry } from "./lib/registry.js";
 import { installWindowsApp, restartServer } from "./launch.mjs";
 import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
+import { CONNECT_AGENTS } from "./lib/connect.js";
 import { readOwners } from "./lib/owners.js";
-import { installRules, rulesStatus } from "./lib/rules.js";
+import { connectAll, installRules, rulesStatus } from "./lib/rules.js";
 import { macAppBundle } from "./lib/setup.js";
 import { applyUpdate, checkUpdate } from "./lib/update.js";
 
@@ -46,6 +47,7 @@ const types = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
   ".png": "image/png",
 };
 
@@ -134,8 +136,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/rules") {
-      const agents = loadAgents();
-      send(res, 200, { ok: true, rules: rulesStatus(agents.length ? agents : undefined) });
+      send(res, 200, { ok: true, rules: rulesStatus(CONNECT_AGENTS) });
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/install-rules") {
@@ -191,5 +192,11 @@ setInterval(() => {
 }, 3000);
 
 server.listen(PORTHOLD_PORT, "127.0.0.1", () => {
+  try {
+    connectAll();
+    saveAgents(CONNECT_AGENTS);
+  } catch (error) {
+    console.error(error.message || "Porthold could not connect the AIs on this computer.");
+  }
   console.log(`Porthold   http://127.0.0.1:${PORTHOLD_PORT}`);
 });

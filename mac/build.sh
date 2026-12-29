@@ -28,27 +28,41 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources"
 cp "$here/Info.plist" "$bundle/Contents/Info.plist"
 
-swiftc -O -parse-as-library \
-  -target "${arch}-apple-macos13.0" \
-  -sdk "$sdk" \
-  -framework SwiftUI \
-  -framework AppKit \
-  "$here/Sources/PortholdApp.swift" \
-  "$here/Sources/Store.swift" \
-  "$here/Sources/SheetView.swift" \
-  -o "$bundle/Contents/MacOS/Porthold"
+slices=()
+for target in ${PORTHOLD_ARCHS:-$arch}; do
+  swiftc -O -parse-as-library \
+    -target "${target}-apple-macos13.0" \
+    -sdk "$sdk" \
+    -framework SwiftUI \
+    -framework AppKit \
+    "$here/Sources/PortholdApp.swift" \
+    "$here/Sources/Store.swift" \
+    "$here/Sources/Installer.swift" \
+    "$here/Sources/SheetView.swift" \
+    -o "$work/Porthold-$target"
+  slices+=("$work/Porthold-$target")
+done
+lipo -create "${slices[@]}" -output "$bundle/Contents/MacOS/Porthold"
+
+# The downloadable app carries its own runtime, so it opens on any Mac.
+if [ -n "${PORTHOLD_NODE:-}" ]; then
+  cp "$PORTHOLD_NODE" "$bundle/Contents/MacOS/node"
+  chmod 755 "$bundle/Contents/MacOS/node"
+  codesign --force -s - "$bundle/Contents/MacOS/node"
+fi
 
 for name in server.js keepr.mjs launch.mjs package.json lib public; do
   rm -rf "$bundle/Contents/Resources/$name"
   cp -R "$source_folder/$name" "$bundle/Contents/Resources/$name"
 done
+date +%s > "$bundle/Contents/Resources/build-id.txt"
 if [ -f "$source_folder/node-path.txt" ]; then
   cp "$source_folder/node-path.txt" "$bundle/Contents/Resources/node-path.txt"
 fi
 
 iconset="$work/AppIcon.iconset"
 mkdir -p "$iconset"
-logo="$source_folder/public/logo.png"
+logo="$here/AppIcon.png"
 if [ -f "$logo" ] && command -v sips >/dev/null 2>&1; then
   for name_size in \
     "icon_16x16.png:16" \
@@ -104,5 +118,6 @@ PY
 fi
 iconutil -c icns "$iconset" -o "$bundle/Contents/Resources/AppIcon.icns"
 
-codesign --force --deep -s - "$bundle" >/dev/null
+codesign --force -s - "$bundle" >/dev/null
+codesign --verify --strict "$bundle"
 echo "Porthold.app is in Applications."

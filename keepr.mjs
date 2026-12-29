@@ -72,12 +72,11 @@ if (command === "setup") {
     console.log("Porthold is installed and stays on this computer.");
     if (process.platform === "darwin") console.log("Open Porthold from Applications or the Dock.");
     else console.log(`The sheet is ${base}`);
+    console.log(`Rules are installed for ${result.agents.join(", ")}.`);
     if (!result.asked) {
       console.log("");
       console.log(result.ask);
-      process.exit(0);
     }
-    console.log(`Rules are installed for ${result.agents.join(", ")}.`);
     process.exit(0);
   } catch (error) {
     console.error(error.message || "Porthold could not be installed.");

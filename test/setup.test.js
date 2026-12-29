@@ -96,7 +96,10 @@ test("the download instructions name both permanent folders", () => {
 });
 
 test("agents are not asked to scan or fill in the port list", () => {
-  assert.deepEqual(AGENTS, ["Grok Build", "Claude", "Codex"]);
+  assert.equal(AGENTS.includes("Grok Build"), true);
+  assert.equal(AGENTS.includes("Claude"), true);
+  assert.equal(AGENTS.includes("Codex"), true);
+  assert.equal(AGENTS.includes("ChatGPT"), true);
   assert.equal(readme.includes("log every localhost port"), false);
   assert.equal(readme.includes("Ports already in use"), false);
   assert.match(readme, /Log a port yourself/);
@@ -166,6 +169,7 @@ test("installed rules tell each agent not to scan ports and to write folders wit
   assert.equal(homePlace(docs[0].file), "~/.cursor/rules/localhost-keepr.mdc");
   assert.equal(homePlace(docs[1].file), "~/.claude/CLAUDE.md");
   assert.equal(homePlace(docs[2].file), "~/.codex/AGENTS.md");
+  assert.equal(homePlace(docs.find((doc) => doc.label === "ChatGPT").file), "~/.codex/AGENTS.md");
   for (const doc of docs) {
     assert.match(doc.content, /Do not scan localhost yourself/);
     assert.match(doc.content, /stays logged/);

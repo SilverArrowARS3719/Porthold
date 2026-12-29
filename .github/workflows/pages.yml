@@ -1,46 +1,28 @@
-name: Download site
+name: Mac disk image
 
 on:
   push:
-    branches: [main]
+    branches: [mac-build]
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 jobs:
   mac:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: 20
-      - run: node scripts/pack.mjs
-      - run: bash mac/make-dmg.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mac-dmg
-          path: site/downloads/Porthold.dmg
-
-  site:
-    needs: mac
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: sudo apt-get update && sudo apt-get install -y zip
-      - run: node scripts/pack.mjs
-      - uses: actions/download-artifact@v4
-        with:
-          name: mac-dmg
-          path: site/downloads
-      - run: node scripts/pack.mjs
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - uses: actions/deploy-pages@v4
+          python-version: "3.12"
+      - name: Build Porthold.dmg
+        run: bash mac/make-dmg.sh "$PWD/out/Porthold.dmg"
+      - name: Install and open it from the disk image
+        run: bash mac/test-dmg.sh "$PWD/out/Porthold.dmg" "$PWD/out/porthold-mac.png"
+      - name: Publish the tested disk image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l out
+          gh release create "mac-${GITHUB_RUN_NUMBER}" out/* --prerelease --target "$GITHUB_SHA" --title "Mac build ${GITHUB_RUN_NUMBER}" --notes "Tested Mac disk image."

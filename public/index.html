@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <title>Porthold</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
@@ -29,7 +30,7 @@
     </dialog>
     <header class="bar">
       <div class="brand">
-        <img class="logo" src="/logo.png" alt="" />
+        <img class="logo" src="/logo.png" alt="" width="512" height="512" />
         <p class="mark">Porthold</p>
       </div>
       <p class="next" aria-live="polite">Next free <strong id="next-port">—</strong></p>
@@ -69,6 +70,17 @@
             <li role="option" data-ai="Grok Build" aria-selected="true">Grok Build</li>
             <li role="option" data-ai="Claude" aria-selected="false">Claude</li>
             <li role="option" data-ai="Codex" aria-selected="false">Codex</li>
+            <li role="option" data-ai="ChatGPT" aria-selected="false">ChatGPT</li>
+            <li role="option" data-ai="Cursor" aria-selected="false">Cursor</li>
+            <li role="option" data-ai="T3 Code" aria-selected="false">T3 Code</li>
+            <li role="option" data-ai="Ghostty" aria-selected="false">Ghostty</li>
+            <li role="option" data-ai="Antigravity" aria-selected="false">Antigravity</li>
+            <li role="option" data-ai="Gemini" aria-selected="false">Gemini</li>
+            <li role="option" data-ai="Windsurf" aria-selected="false">Windsurf</li>
+            <li role="option" data-ai="OpenCode" aria-selected="false">OpenCode</li>
+            <li role="option" data-ai="Cline" aria-selected="false">Cline</li>
+            <li role="option" data-ai="Roo Code" aria-selected="false">Roo Code</li>
+            <li role="option" data-ai="Continue" aria-selected="false">Continue</li>
           </ul>
         </div>
         <label>
@@ -86,22 +98,12 @@
         <button class="primary" type="submit">Log it</button>
       </form>
       <p class="form-note" id="form-note" role="status"></p>
-      <p class="summary" id="summary"></p>
+      <div class="status-line">
+        <p class="summary" id="summary"></p>
+        <p class="trademark">Porthold™ 2027</p>
+      </div>
 
       <section class="get" id="get">
-        <h2>Get it</h2>
-        <p class="lede">Install it on this Mac or Windows PC. A chat on another computer cannot put it here. On a Mac, open Porthold from Applications or the Dock. On Windows, open Porthold from the Start menu.</p>
-        <p><a id="repo-link" hidden></a></p>
-        <div class="ask">
-          <span>1. Tell that AI</span>
-          <pre id="ask-download"></pre>
-          <button type="button" id="copy-download">Copy</button>
-        </div>
-        <div class="ask">
-          <span>2. Then tell that AI</span>
-          <pre id="ask-use"></pre>
-          <button type="button" id="copy-use">Copy</button>
-        </div>
         <h2>Log a port</h2>
         <p class="lede">Porthold fills in the AI and project when it can see them. Each AI may hold at most 3 ports. A port logged once stays logged until you clear it here. Click a column name to sort.</p>
         <h2>Another AI on this computer</h2>
@@ -124,6 +126,17 @@
           <label><input type="checkbox" value="Grok Build" /> Grok Build</label>
           <label><input type="checkbox" value="Claude" /> Claude</label>
           <label><input type="checkbox" value="Codex" /> Codex</label>
+          <label><input type="checkbox" value="ChatGPT" /> ChatGPT</label>
+          <label><input type="checkbox" value="Cursor" /> Cursor</label>
+          <label><input type="checkbox" value="T3 Code" /> T3 Code</label>
+          <label><input type="checkbox" value="Ghostty" /> Ghostty</label>
+          <label><input type="checkbox" value="Antigravity" /> Antigravity</label>
+          <label><input type="checkbox" value="Gemini" /> Gemini</label>
+          <label><input type="checkbox" value="Windsurf" /> Windsurf</label>
+          <label><input type="checkbox" value="OpenCode" /> OpenCode</label>
+          <label><input type="checkbox" value="Cline" /> Cline</label>
+          <label><input type="checkbox" value="Roo Code" /> Roo Code</label>
+          <label><input type="checkbox" value="Continue" /> Continue</label>
           <label class="other-agent">
             <span>Another agent</span>
             <input id="other-agent" type="text" maxlength="40" placeholder="Name" autocomplete="off" />

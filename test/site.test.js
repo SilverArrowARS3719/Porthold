@@ -27,10 +27,14 @@ test("the download site stays local and names both computers", () => {
   assert.match(page, /How to update/);
   assert.match(page, /Open Porthold/);
   assert.match(page, /Update available/);
-  assert.match(page, /Please type in your password to update the app/);
+  assert.equal(/password/i.test(page), false);
+  assert.match(page, /Porthold™ 2027/);
   assert.match(page, /Done by RAM/);
-  assert.match(page, /Porthold-Website/);
   assert.match(page, /assets\/logo\.png/);
+  assert.equal(page.includes("github.com"), false);
+  assert.equal(page.includes("GitHub"), false);
+  assert.equal(download.includes("github.com"), false);
+  assert.equal(download.includes("GitHub"), false);
   assert.match(css, /#d7ebcf/);
   assert.equal(css.includes("--bg: #ffffff"), false);
   assert.match(download, /Porthold.dmg|data-mac-file/);
