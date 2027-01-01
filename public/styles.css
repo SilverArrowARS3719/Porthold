@@ -81,19 +81,17 @@ h1, h2, p { margin: 0; }
 .connect-pill.on { color: #c5d2b0; }
 .connect-pill.found { color: #e0a15a; }
 #connect-open { align-self: end; }
-.custom-mcp { margin-top: 0.9rem; display: grid; gap: 0.55rem; }
-.custom-mcp-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
-.custom-mcp-form label { display: grid; gap: 0.2rem; }
-.custom-mcp-form span { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a39888; }
-#custom-agent, #custom-mcp-file {
+.custom-agent { margin-top: 0.9rem; display: grid; gap: 0.55rem; }
+.custom-agent-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+.custom-agent-form label { display: grid; gap: 0.2rem; }
+.custom-agent-form span { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a39888; }
+#custom-agent {
   border: 1px solid #3a342c;
   background: transparent;
   color: #f3ecdf;
   padding: 0.4rem 0.55rem;
 }
 #custom-agent { width: 10rem; }
-#custom-mcp-file { width: 16rem; }
-#mcp-json { max-height: 8rem; }
 
 .bar {
   display: flex;

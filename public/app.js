@@ -558,13 +558,8 @@ const connectNote = document.querySelector("#connect-note");
 const connectAllButton = document.querySelector("#connect-all");
 const connectOpen = document.querySelector("#connect-open");
 
-let mcpSnippet = null;
-
 function renderConnect(board) {
   connectList.replaceChildren();
-  mcpSnippet = board.snippet || mcpSnippet;
-  const jsonView = document.querySelector("#mcp-json");
-  if (jsonView && mcpSnippet) jsonView.textContent = JSON.stringify(mcpSnippet.json, null, 2);
   for (const agent of board.agents || []) {
     const row = el("div", "connect-row");
     const name = el("strong", "", agent.label);
@@ -621,7 +616,6 @@ connectAllButton.addEventListener("click", async () => {
 
 document.querySelector("#custom-add").addEventListener("click", async () => {
   const label = document.querySelector("#custom-agent").value.trim();
-  const mcpFile = document.querySelector("#custom-mcp-file").value.trim();
   connectNote.textContent = "";
   connectNote.className = "form-note";
   try {
@@ -629,13 +623,12 @@ document.querySelector("#custom-add").addEventListener("click", async () => {
     const response = await fetch("/api/connect/custom", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ label, mcpFile }),
+      body: JSON.stringify({ label }),
     });
     const board = await response.json();
     if (!board.ok) throw new Error(board.error || "Could not add that coding agent.");
     renderConnect(board);
     document.querySelector("#custom-agent").value = "";
-    document.querySelector("#custom-mcp-file").value = "";
     connectNote.textContent = `${label} is connected on this computer.`;
     connectNote.className = "form-note ok";
     fillAiMenu(board.agents?.map((agent) => agent.label));
@@ -644,23 +637,6 @@ document.querySelector("#custom-add").addEventListener("click", async () => {
     connectNote.textContent = error.message;
     connectNote.className = "form-note error";
   }
-});
-
-document.querySelector("#copy-mcp-json").addEventListener("click", () => {
-  copyAsk(document.querySelector("#mcp-json"), document.querySelector("#copy-mcp-json"));
-});
-document.querySelector("#copy-mcp-url").addEventListener("click", async () => {
-  const button = document.querySelector("#copy-mcp-url");
-  const label = button.textContent;
-  try {
-    await navigator.clipboard.writeText(mcpSnippet?.url || "http://127.0.0.1:24767/mcp");
-    button.textContent = "Copied";
-  } catch {
-    button.textContent = "Copy failed";
-  }
-  setTimeout(() => {
-    button.textContent = label;
-  }, 1200);
 });
 
 connectDialog.addEventListener("close", () => {

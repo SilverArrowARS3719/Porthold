@@ -46,7 +46,7 @@ test("a taken port claim gets the next free port instead", async () => {
   }
 });
 
-test("adopting a listening port stops at 3 ports for that AI", async () => {
+test("adopting a listening port still logs a server that was already running", async () => {
   const { dir, registry } = tempRegistry();
   try {
     for (const port of [4201, 4202, 4203]) {
@@ -59,9 +59,9 @@ test("adopting a listening port stops at 3 ports for that AI", async () => {
       const adopted = await registry.adopt([
         { port: live, ai: "Claude", project: "Extra", purpose: "Vite" },
       ]);
-      assert.equal(adopted.body.logged.length, 0);
+      assert.equal(adopted.body.logged.length, 1);
       const snap = await registry.snapshot();
-      assert.equal(snap.state.claims[String(live)], undefined);
+      assert.equal(snap.state.claims[String(live)].project, "Extra");
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

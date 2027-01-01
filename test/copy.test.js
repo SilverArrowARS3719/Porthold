@@ -18,18 +18,20 @@ const files = {
 
 const phrases = [
   ["index", "How to use Porthold on this computer"],
-  ["index", "Download the file for this computer"],
-  ["index", "Install it once"],
+  ["index", "Give the GitHub repo to an AI on this computer"],
+  ["index", "Let that AI install it once"],
   ["index", "Open Porthold"],
-  ["index", "Let each AI claim a port"],
+  ["index", "Let each AI log current projects and claim a port"],
   ["index", "How to update"],
   ["index", "Look for Update available"],
   ["index", "Porthold™ 2027"],
   ["index", "Done by RAM"],
   ["index", "no database"],
   ["index", "assets/logo.png"],
-  ["download", "Download for Mac"],
-  ["download", "Download for Windows"],
+  ["index", "https://github.com/SilverArrowARS3719/Porthold"],
+  ["download", "Install on Mac"],
+  ["download", "Install on Windows"],
+  ["download", "What other AIs do you use on this computer?"],
   ["download", "assets/logo.png"],
   ["download", "Porthold™ 2027"],
   ["download", "Done by RAM"],
@@ -37,20 +39,20 @@ const phrases = [
   ["css", "repeating-radial-gradient"],
   ["css", "a.download:hover"],
   ["app", "downloadLabel"],
-  ["boot", "Download for Windows"],
+  ["boot", "Install on Windows"],
   ["readme", "How to use Porthold on this computer"],
   ["readme", "How to update"],
+  ["readme", "https://github.com/SilverArrowARS3719/Porthold"],
   ["siteReadme", "How to update"],
   ["siteReadme", "Done by RAM"],
   ["publicPage", "Porthold™ 2027"],
   ["publicPage", "Connect your AIs"],
   ["publicPage", "Connect AIs"],
   ["publicPage", "Manus"],
-  ["publicPage", "Copy JSON"],
   ["publicPage", "/logo.png"],
   ["publicPage", "Update available"],
   ["publicCss", ".trademark"],
-  ["version", "1.0.1"],
+  ["version", "1.0.2"],
   ["favicon", "#0a0a0c"],
   ["favicon", "#f5f2ec"],
 ];
@@ -94,17 +96,21 @@ test("the download site update copy does not ask for a password", () => {
   }
 });
 
-test("the download site does not link to GitHub", () => {
-  for (const text of [files.index, files.download, files.siteReadme]) {
-    assert.equal(text.includes("github.com"), false);
-    assert.equal(text.includes("GitHub"), false);
-    assert.equal(text.includes("Porthold-Website"), false);
+test("the download site points at the Porthold GitHub repo", () => {
+  for (const text of [files.index, files.download, files.siteReadme, files.readme]) {
+    assert.equal(text.includes("https://github.com/SilverArrowARS3719/Porthold"), true);
   }
 });
 
-test("download files for both computers are present", () => {
-  assert.equal(fs.existsSync(new URL("../site/downloads/Porthold-Setup.exe", import.meta.url)), true);
-  assert.equal(fs.existsSync(new URL("../site/downloads/Porthold.dmg", import.meta.url)), true);
+test("the app and site no longer mention MCP", () => {
+  for (const text of [files.index, files.download, files.readme, files.publicPage, files.publicCss]) {
+    assert.equal(/\bMCP\b/.test(text), false);
+    assert.equal(text.includes("claim_port"), false);
+    assert.equal(text.includes("Copy JSON"), false);
+  }
+});
+
+test("screenshots and logos are present", () => {
   assert.equal(fs.existsSync(new URL("../site/assets/sheet.png", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/assets/held.png", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/assets/log.png", import.meta.url)), true);

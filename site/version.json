@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "notes": "Porthold connects your AIs, including MCP, and keeps a localhost port sheet on this computer.",
-  "windows": "downloads/Porthold-Setup.exe",
-  "mac": "downloads/Porthold.dmg"
+  "version": "1.0.2",
+  "notes": "Install Porthold from GitHub with an AI on this computer. Rules only. Projects already running are logged.",
+  "windows": "https://github.com/SilverArrowARS3719/Porthold",
+  "mac": "https://github.com/SilverArrowARS3719/Porthold"
 }

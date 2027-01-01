@@ -217,6 +217,15 @@ h2 {
   font-weight: 700;
 }
 .need { margin-top: 1rem; }
+.prompt {
+  margin-top: 1rem;
+  padding: 1rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font: 0.9rem/1.45 ui-monospace, "Cascadia Code", Consolas, monospace;
+}
 
 footer {
   display: flex;

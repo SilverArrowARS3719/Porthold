@@ -7,11 +7,9 @@ import { PORTHOLD_PORT } from "./lib/constants.js";
 import { createRegistry } from "./lib/registry.js";
 import { installWindowsApp, restartServer } from "./launch.mjs";
 import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
-import { CONNECT_AGENTS } from "./lib/connect.js";
 import { addCustomAgent, allConnectAgents } from "./lib/custom-agents.js";
-import { handleMcp } from "./lib/mcp.js";
-import { readOwners } from "./lib/owners.js";
-import { connectAll, connectBoard, installRules, markConnectSeen, rulesStatus } from "./lib/rules.js";
+import { claimsFromOwners, readOwners } from "./lib/owners.js";
+import { connectBoard, installRules, markConnectSeen, rulesStatus } from "./lib/rules.js";
 import { macAppBundle } from "./lib/setup.js";
 import { applyUpdate, checkUpdate } from "./lib/update.js";
 
@@ -29,15 +27,11 @@ async function ownersFor(agents) {
   }
 }
 
-function claimsFromOwners(owners) {
-  return (owners || [])
-    .filter((row) => row.ai)
-    .map((row) => ({
-      port: row.port,
-      ai: row.ai,
-      project: row.project || row.purpose || `Port ${row.port}`,
-      purpose: row.purpose || "",
-    }));
+async function adoptNow() {
+  const agents = loadAgents();
+  const owners = await ownersFor(agents);
+  await registry.adopt(claimsFromOwners(owners));
+  return { agents, owners };
 }
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -111,9 +105,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://127.0.0.1");
   try {
     if (req.method === "GET" && url.pathname === "/api/state") {
-      const agents = loadAgents();
-      const owners = await ownersFor(agents);
-      await registry.adopt(claimsFromOwners(owners));
+      const { agents, owners } = await adoptNow();
       const result = await registry.snapshot();
       send(res, 200, { ...result.state, agents, owners });
       return;
@@ -138,7 +130,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/rules") {
-      send(res, 200, { ok: true, rules: rulesStatus(allConnectAgents()) });
+      const agents = loadAgents();
+      send(res, 200, { ok: true, rules: rulesStatus(agents.length ? agents : allConnectAgents()) });
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/connect") {
@@ -160,7 +153,7 @@ const server = http.createServer(async (req, res) => {
         addCustomAgent(body);
         const label = parseAgents(body.label)[0];
         saveAgents([...loadAgents(), label]);
-        installRules([label], undefined, undefined, { replace: false });
+        installRules([label], undefined, { replace: false });
         send(res, 200, { ok: true, ...connectBoard() });
       } catch (error) {
         send(res, 400, { ok: false, error: error.message || "Could not add that coding agent." });
@@ -170,26 +163,6 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/api/connect/seen") {
       markConnectSeen();
       send(res, 200, { ok: true, seen: true });
-      return;
-    }
-    if (req.method === "GET" && url.pathname === "/mcp") {
-      send(res, 200, { ok: true, name: "porthold", transport: "streamable-http" });
-      return;
-    }
-    if (req.method === "POST" && url.pathname === "/mcp") {
-      const body = await readBody(req);
-      const messages = Array.isArray(body) ? body : [body];
-      const answers = [];
-      for (const message of messages) {
-        const answer = await handleMcp(message);
-        if (answer) answers.push(answer);
-      }
-      if (!answers.length) {
-        res.writeHead(202, { "Cache-Control": "no-store" });
-        res.end();
-        return;
-      }
-      send(res, 200, Array.isArray(body) ? answers : answers[0]);
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/install-rules") {
@@ -241,15 +214,16 @@ server.on("error", (error) => {
 });
 
 setInterval(() => {
-  registry.snapshot().catch(() => {});
+  adoptNow().catch(() => {});
 }, 3000);
 
 server.listen(PORTHOLD_PORT, "127.0.0.1", () => {
   try {
-    connectAll();
-    saveAgents(allConnectAgents());
+    const agents = loadAgents();
+    if (agents.length) installRules(agents);
   } catch (error) {
-    console.error(error.message || "Porthold could not connect the AIs on this computer.");
+    console.error(error.message || "Porthold could not write the AI rules on this computer.");
   }
+  adoptNow().catch(() => {});
   console.log(`Porthold   http://127.0.0.1:${PORTHOLD_PORT}`);
 });

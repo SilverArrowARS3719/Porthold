@@ -77,7 +77,6 @@ final class Store: ObservableObject {
   @Published var connectNote = ""
   @Published var connecting = false
   @Published var customAgent = ""
-  @Published var customMcpFile = ""
 
   private let base = URL(string: "http://127.0.0.1:24767")!
   private var state: PortState?
@@ -232,7 +231,6 @@ final class Store: ObservableObject {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: [
           "label": label,
-          "mcpFile": customMcpFile.trimmingCharacters(in: .whitespacesAndNewlines),
         ])
         let (data, _) = try await URLSession.shared.data(for: request)
         let board = try JSONDecoder().decode(ConnectBoard.self, from: data)
@@ -242,7 +240,6 @@ final class Store: ObservableObject {
           connectAgents = board.agents ?? []
           connectNote = "\(label) is connected on this computer."
           customAgent = ""
-          customMcpFile = ""
         }
       } catch {
         connectNote = "Porthold did not answer."

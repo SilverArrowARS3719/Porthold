@@ -12,7 +12,7 @@ export function requestedOS(search, detected) {
 }
 
 export function downloadLabel(os) {
-  if (os === "mac") return "Download for Mac";
-  if (os === "windows") return "Download for Windows";
-  return "Download";
+  if (os === "mac") return "Install on Mac";
+  if (os === "windows") return "Install on Windows";
+  return "Install";
 }

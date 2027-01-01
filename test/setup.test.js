@@ -95,16 +95,15 @@ test("the download instructions name both permanent folders", () => {
   assert.equal(readme.includes(otherAgentPrompt()), true);
 });
 
-test("agents are not asked to scan or fill in the port list", () => {
+test("agents are asked to log projects that were already running", () => {
   assert.equal(AGENTS.includes("Grok Build"), true);
   assert.equal(AGENTS.includes("Claude"), true);
   assert.equal(AGENTS.includes("Codex"), true);
   assert.equal(AGENTS.includes("ChatGPT"), true);
-  assert.equal(readme.includes("log every localhost port"), false);
-  assert.equal(readme.includes("Ports already in use"), false);
+  assert.match(readme, /log every project already running/i);
+  assert.match(readme, /before Porthold was installed/);
   assert.match(readme, /Log a port yourself/);
   assert.match(page, /purpose/);
-  assert.equal(page.includes("setup.existing"), false);
 });
 
 test("a Mac uses a real app bundle and Windows still opens in the browser", () => {
@@ -171,7 +170,7 @@ test("installed rules tell each agent not to scan ports and to write folders wit
   assert.equal(homePlace(docs[2].file), "~/.codex/AGENTS.md");
   assert.equal(homePlace(docs.find((doc) => doc.label === "ChatGPT").file), "~/.codex/AGENTS.md");
   for (const doc of docs) {
-    assert.match(doc.content, /Do not scan localhost yourself/);
+    assert.match(doc.content, /Do not scan localhost to pick a free port yourself/);
     assert.match(doc.content, /stays logged/);
     assert.match(doc.content, /at most 3 ports/);
     assert.match(doc.content, /whatever free port/);
@@ -183,7 +182,10 @@ test("installed rules tell each agent not to scan ports and to write folders wit
     assert.match(doc.content, /Do not guess/);
     assert.match(doc.content, /another machine, stop/);
     assert.match(doc.content, /write it with ~/);
-    assert.equal(doc.content.includes("log every localhost port"), false);
+    assert.match(doc.content, /Log every localhost port you are already using/);
+    assert.match(doc.content, /before Porthold was installed/);
+    assert.equal(doc.content.includes("MCP"), false);
+    assert.equal(doc.content.includes("claim_port"), false);
     assert.equal(doc.content.includes("Do not show the home directory"), false);
     assert.equal(doc.content.includes(os.homedir()), false);
     assert.equal(/[A-Za-z]:\\Users\\/.test(doc.content), false);

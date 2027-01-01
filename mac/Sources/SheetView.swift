@@ -27,7 +27,7 @@ struct SheetView: View {
       VStack(alignment: .leading, spacing: 12) {
         Text("Connect your AIs")
           .font(.system(size: 18, weight: .bold))
-        Text("Porthold writes a rule for each coding AI on this computer. Where that AI supports MCP, Porthold also adds itself as a local server. Then those AIs ask Porthold for a free port before they start a local website.")
+        Text("Porthold writes a rule for each coding AI on this computer. Then those AIs log the projects already running here, and ask Porthold for a free port before they start a local website.")
           .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
         ScrollView {
           VStack(alignment: .leading, spacing: 8) {
@@ -44,14 +44,10 @@ struct SheetView: View {
           }
         }
         .frame(maxHeight: 240)
-        Text("Add a custom MCP for another coding agent, including Manus. If that agent asks for Custom MCP, copy the JSON from Porthold.")
+        Text("Add another coding agent, including Manus. Porthold writes a rule for that name.")
           .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
         HStack {
           TextField("Agent name", text: $store.customAgent)
-            .textFieldStyle(.plain)
-            .padding(6)
-            .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
-          TextField("~/path/to/mcp.json", text: $store.customMcpFile)
             .textFieldStyle(.plain)
             .padding(6)
             .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))

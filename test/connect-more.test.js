@@ -232,18 +232,10 @@ test("20 the Mac app carries the connect code and installs it by itself", () => 
   assert.match(read(path.join(root, "mac", "Sources", "Store.swift")), /Installer\.install/);
 });
 
-test("21 the live Windows download connects Claude, Grok Build, and ChatGPT", async () => {
+test("21 a GitHub install writes Claude, Grok Build, and ChatGPT rules", () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-live-win-"));
   const home = tempHome();
   try {
-    const exePath = path.join(work, "Porthold-Setup.exe");
-    const response = await fetch(`${site}/downloads/Porthold-Setup.exe`, { cache: "no-store" });
-    assert.equal(response.status, 200);
-    const body = Buffer.from(await response.arrayBuffer());
-    fs.writeFileSync(exePath, body);
-    const size = body.length;
-    assert.equal(size > 1000000, true);
-    assert.equal(fs.readFileSync(exePath).subarray(0, 2).toString(), "MZ");
     const unpacked = root;
     const runner = path.join(work, "connect.mjs");
     fs.writeFileSync(
@@ -260,24 +252,23 @@ test("21 the live Windows download connects Claude, Grok Build, and ChatGPT", as
   }
 });
 
-test("22 the live Mac download button serves a disk image", async () => {
-  const manifest = await (await fetch(`${site}/downloads/manifest.json`, { cache: "no-store" })).json();
-  assert.equal(manifest.mac.kind, "dmg");
-  const response = await fetch(`${site}/downloads/${manifest.mac.file}`, { cache: "no-store" });
+test("22 the live install page points a Mac at GitHub", async () => {
+  const response = await fetch(`${site}/download.html`, { cache: "no-store" });
+  const text = await response.text();
   assert.equal(response.status, 200);
-  const body = Buffer.from(await response.arrayBuffer());
-  assert.equal(body.subarray(-512, -508).toString(), "koly");
+  assert.match(text, /Install on Mac/);
+  assert.equal(text.includes("https://github.com/SilverArrowARS3719/Porthold"), true);
 });
 
-test("23 the live download page says opening Porthold connects the AIs", async () => {
+test("23 the live download page asks which other AIs are used", async () => {
   const load = () => fetch(`${site}/download.html`, { cache: "no-store" });
-  // The blocking unzip in the test before this can leave a stale connection.
   const response = await load().catch(load);
   const text = await response.text();
   assert.equal(response.status, 200);
-  assert.match(text, /Download for Windows/);
-  assert.match(text, /Opening Porthold connects the AIs on this computer/);
+  assert.match(text, /Install on Windows/);
+  assert.match(text, /What other AIs do you use on this computer\?/);
   assert.match(text, /Claude, Grok Build, ChatGPT/);
+  assert.equal(/\bMCP\b/.test(text), false);
 });
 
 test("24 the live Porthold sheet serves the placeholder logo", async () => {
@@ -358,9 +349,10 @@ test("34 the Windows installer runs setup with no agent name", () => {
   assert.equal(text.includes("--ai"), false);
 });
 
-test("35 opening Porthold writes the catalog rules and records those agents", () => {
+test("35 opening Porthold logs ports already in use and does not serve MCP", () => {
   const text = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  assert.match(text, /connectAll\(\)/);
-  assert.match(text, /saveAgents\(allConnectAgents\(\)\)/);
+  assert.match(text, /adoptNow/);
   assert.match(text, /127\.0\.0\.1/);
+  assert.equal(text.includes("/mcp"), false);
+  assert.equal(text.includes("handleMcp"), false);
 });

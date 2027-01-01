@@ -233,16 +233,18 @@ test("rule text still tells agents to claim a free port and stay on this compute
   });
 });
 
-test("website setup connects AIs when no agent name is passed", () => {
+test("website setup writes rules only for the agents that were named", () => {
   const text = fs.readFileSync(path.join(root, "lib", "install.js"), "utf8");
-  assert.match(text, /connectAll\(\)/);
-  assert.match(text, /if \(ai && agents.length\) installRules\(agents\)/);
+  assert.match(text, /if \(agents.length\) installRules\(agents\)/);
+  assert.equal(text.includes("connectAll()"), false);
 });
 
-test("opening Porthold connects the AIs on this computer", () => {
+test("opening Porthold writes rules for the agents already named and logs ports already in use", () => {
   const text = fs.readFileSync(path.join(root, "server.js"), "utf8");
-  assert.match(text, /connectAll\(\)/);
-  assert.match(text, /saveAgents\(allConnectAgents\(\)\)/);
+  assert.match(text, /if \(agents.length\) installRules\(agents\)/);
+  assert.match(text, /adoptNow/);
+  assert.equal(text.includes("connectAll()"), false);
+  assert.equal(text.includes("/mcp"), false);
 });
 
 test("the Windows installer still runs setup on this PC", () => {
@@ -272,11 +274,7 @@ test("connected rule paths stay under the home folder with a tilde", () => {
   });
 });
 
-test("a Windows download from the site connects Claude, Grok Build, and ChatGPT", async () => {
-  const response = await fetch("http://127.0.0.1:3002/downloads/Porthold-Setup.exe", { cache: "no-store" });
-  assert.equal(response.status, 200);
-  const exe = Buffer.from(await response.arrayBuffer());
-  assert.equal(exe.subarray(0, 2).toString(), "MZ");
+test("a GitHub install writes Claude, Grok Build, and ChatGPT rules", () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-win-dl-"));
   const home = tempHome();
   try {
@@ -313,9 +311,7 @@ test("a Windows download from the site connects Claude, Grok Build, and ChatGPT"
   }
 });
 
-test("the downloaded Windows zip tells Grok Build, Claude, and ChatGPT to claim ports", async () => {
-  const response = await fetch("http://127.0.0.1:3002/downloads/Porthold-Setup.exe", { cache: "no-store" });
-  assert.equal(response.status, 200);
+test("GitHub setup tells Grok Build, Claude, and ChatGPT to claim ports already in use", () => {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-win-rules-"));
   const home = tempHome();
   try {
@@ -330,6 +326,7 @@ test("the downloaded Windows zip tells Grok Build, Claude, and ChatGPT to claim 
     assert.match(read(path.join(home, ".claude", "CLAUDE.md")), /setup --ai "Claude"/);
     assert.match(read(path.join(home, ".codex", "AGENTS.md")), /keepr\.mjs claim/);
     assert.match(read(path.join(home, ".agents", "AGENTS.md")), /T3 Code|Ghostty|ChatGPT|claim/);
+    assert.match(read(path.join(home, ".claude", "CLAUDE.md")), /before Porthold was installed/);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
     fs.rmSync(home, { recursive: true, force: true });

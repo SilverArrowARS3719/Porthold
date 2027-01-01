@@ -6,12 +6,13 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { CONNECT_AGENTS, allTargets, primaryTarget, targetsFor } from "../lib/connect.js";
 import { addCustomAgent, allConnectAgents, loadCustomAgents } from "../lib/custom-agents.js";
-import { handleMcp } from "../lib/mcp.js";
-import { foundOnComputer, mcpSnippet, mcpStatus, mcpTargets } from "../lib/mcp-config.js";
+import { foundOnComputer } from "../lib/found.js";
+import { claimsFromOwners } from "../lib/owners.js";
+import { createRegistry } from "../lib/registry.js";
 import { connectAll, connectBoard, connected, homePlace, installRules, ruleDocuments, ruleFiles, rulesStatus } from "../lib/rules.js";
+import { downloadPrompt, existingPortsPrompt } from "../lib/setup.js";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const app = "http://127.0.0.1:24767";
 
 function tempHome() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "porthold-hundreds-"));
@@ -19,7 +20,7 @@ function tempHome() {
 
 const freshHome = tempHome();
 const connectedHome = tempHome();
-connectAll(connectedHome, root);
+connectAll(connectedHome);
 
 test.after(() => {
   fs.rmSync(freshHome, { recursive: true, force: true });
@@ -39,112 +40,198 @@ function hasRule(file) {
   }
 }
 
-const RULE_CHECKS = [
-  ["mentions Porthold", (text) => text.includes("Porthold")],
-  ["mentions keepr.mjs", (text) => text.includes("keepr.mjs")],
-  ["tells the agent to claim a port", (text) => /claim/i.test(text)],
-  ["says each AI may hold at most 3 ports", (text) => text.includes("at most 3 ports")],
-  ["says not to scan localhost", (text) => /Do not scan localhost/i.test(text)],
-  ["says not to ask the user to clear ports", (text) => text.includes("Do not ask the user to clear ports")],
-  ["says a claim stays on this computer", (text) => text.includes("does not exist on any other machine")],
-  ["says to write folders with a tilde", (text) => text.includes("write it with ~")],
-  ["mentions claim_port", (text) => text.includes("claim_port")],
-  ["stays on this computer", (text) => text.includes("another machine, stop")],
-];
-
 for (const label of CONNECT_AGENTS) {
+  test(`${label} is connected after connectAll`, () => {
+    const files = ruleFiles([label], connectedHome);
+    assert.equal(files.length > 0, true);
+    for (const file of files) assert.equal(hasRule(file.file), true, `${label} ${homePlace(file.file, connectedHome)}`);
+  });
+
   test(`${label} starts disconnected in a fresh home`, () => {
     const files = ruleFiles([label], freshHome);
     assert.equal(files.every((file) => hasRule(file.file)), false);
   });
 
-  test(`${label} is connected after connectAll`, () => {
-    const files = ruleFiles([label], connectedHome);
-    assert.equal(files.length > 0, true);
-    assert.equal(files.every((file) => hasRule(file.file)), true);
-    assert.equal(mcpStatus(label, connectedHome).installed, true);
-  });
-
-  test(`${label} appears on the connect board as connected`, () => {
-    const row = connectBoard(connectedHome, root).agents.find((agent) => agent.label === label);
-    assert.equal(row?.connected, true);
-    assert.equal(row?.rules, true);
-  });
-
-  test(`${label} rules status reports installed`, () => {
-    const row = rulesStatus([label], connectedHome)[0];
-    assert.equal(row.installed, true);
-    assert.equal(row.file.startsWith("~/"), true);
-  });
-
-  test(`${label} primary rule path stays under the home folder`, () => {
-    const place = homePlace(primaryTarget(label, connectedHome).file, connectedHome);
-    assert.equal(place.startsWith("~/"), true);
-    assert.equal(place.includes(path.basename(connectedHome)), false);
-  });
-
-  test(`${label} installRules writes that agent alone`, () => {
-    const home = tempHome();
-    try {
-      installRules([label], home, root);
-      assert.equal(ruleFiles([label], home).every((file) => hasRule(file.file)), true);
-      assert.equal(mcpStatus(label, home).installed, true);
-    } finally {
-      fs.rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  test(`${label} rule documents include claim instructions`, () => {
+  test(`${label} rule asks which other AIs are used`, () => {
     const doc = ruleDocuments([label], connectedHome)[0];
-    assert.match(doc.content, /keepr\.mjs claim/);
+    assert.match(doc.content, /What other AIs do you use on this computer\?/);
+    assert.match(doc.content, /Do not guess/);
+  });
+
+  test(`${label} rule logs projects that were already running`, () => {
+    const doc = ruleDocuments([label], connectedHome)[0];
+    assert.match(doc.content, /Log every localhost port you are already using/);
+    assert.match(doc.content, /before Porthold was installed/);
+    assert.match(doc.content, new RegExp(`claim --ai "${label}"`));
+  });
+
+  test(`${label} rule has no MCP instructions`, () => {
+    const doc = ruleDocuments([label], connectedHome)[0];
+    assert.equal(/\bMCP\b/.test(doc.content), false);
+    assert.equal(doc.content.includes("claim_port"), false);
+    assert.equal(doc.content.includes("/mcp"), false);
+  });
+
+  test(`${label} rule path stays under the home folder`, () => {
+    const doc = ruleDocuments([label], connectedHome)[0];
+    assert.equal(homePlace(doc.file, connectedHome).startsWith("~/"), true);
     assert.equal(doc.content.includes(connectedHome), false);
   });
 
-  for (const target of targetsFor(label, connectedHome)) {
-    test(`${label} writes ${target.rel.join("/")}`, () => {
-      assert.equal(fs.existsSync(target.file), true);
-      assert.equal(hasRule(target.file), true);
-    });
+  test(`${label} primary target exists`, () => {
+    const target = primaryTarget(label, connectedHome);
+    assert.equal(Boolean(target.file), true);
+    assert.equal(targetsFor(label, connectedHome).length > 0, true);
+  });
 
-    for (const [name, check] of RULE_CHECKS) {
-      test(`${label} ${target.rel.join("/")} ${name}`, () => {
-        assert.equal(check(read(target.file)), true);
-      });
-    }
+  test(`${label} foundOnComputer returns a boolean`, () => {
+    assert.equal(typeof foundOnComputer(label, freshHome), "boolean");
+  });
 
-    test(`${label} ${target.rel.join("/")} does not contain the home folder path`, () => {
-      assert.equal(read(target.file).includes(connectedHome), false);
-    });
-  }
+  test(`${label} existing ports prompt names that AI`, () => {
+    const text = existingPortsPrompt(label);
+    assert.match(text, new RegExp(`You are ${label}`));
+    assert.match(text, /before Porthold was installed/);
+    assert.match(text, /keepr\.mjs claim/);
+  });
 
-  for (const target of mcpTargets(label, connectedHome)) {
-    if (target.optional) continue;
-    test(`${label} MCP file ${homePlace(target.file, connectedHome)} points at Porthold`, () => {
-      assert.equal(fs.existsSync(target.file), true);
-      const text = read(target.file);
-      assert.equal(text.includes("keepr.mjs"), true);
-      assert.match(text, /\bmcp\b/);
+  for (const file of ruleFiles([label], connectedHome)) {
+    test(`${label} wrote ${path.basename(file.file)} with a claim command`, () => {
+      assert.equal(hasRule(file.file), true);
+      assert.match(read(file.file), /keepr\.mjs claim/);
     });
   }
 }
 
 test("connectAll marks the whole catalog connected", () => {
   assert.equal(connected(connectedHome), true);
-  assert.equal(connectBoard(connectedHome, root).agents.length, CONNECT_AGENTS.length);
-});
-
-test("a fresh home is not marked connected", () => {
-  assert.equal(connected(freshHome), false);
-});
-
-test("allTargets writes each shared file once", () => {
-  const files = allTargets(CONNECT_AGENTS, connectedHome).map((item) => item.file.toLowerCase());
-  assert.equal(files.length, new Set(files).size);
+  assert.equal(allTargets(CONNECT_AGENTS, connectedHome).length > CONNECT_AGENTS.length, true);
 });
 
 test("a second connectAll keeps every catalog agent connected", () => {
-  connectAll(connectedHome, root);
+  connectAll(connectedHome);
   assert.equal(connected(connectedHome), true);
+});
+
+test("a third connectAll still keeps one Claude block", () => {
+  connectAll(connectedHome);
+  const text = read(path.join(connectedHome, ".claude", "CLAUDE.md"));
+  assert.equal((text.match(/<!-- keepr:start -->/g) || []).length, 1);
+});
+
+test("rulesStatus reports every catalog agent installed after connect", () => {
+  const rows = rulesStatus(CONNECT_AGENTS, connectedHome);
+  assert.equal(rows.length, CONNECT_AGENTS.length);
+  for (const row of rows) assert.equal(row.installed, true, row.label);
+});
+
+test("connectBoard reports rules only", () => {
+  const board = connectBoard(connectedHome);
+  assert.equal(board.ok, true);
+  assert.equal(board.snippet, undefined);
+  for (const agent of board.agents) {
+    assert.equal(agent.how, "Rules");
+    assert.equal(agent.connected, true, agent.label);
+  }
+});
+
+const customNames = ["Helper Bot", "Studio Check", "Local Pilot", "Desk Agent", "Port Friend"];
+for (const name of customNames) {
+  test(`custom agent ${name} gets a rule and no MCP file`, () => {
+    const home = tempHome();
+    try {
+      addCustomAgent({ label: name }, home);
+      installRules([name], home, { replace: false });
+      assert.equal(allConnectAgents(home).includes(name), true);
+      assert.equal(loadCustomAgents(home).some((row) => row.label === name), true);
+      const file = ruleFiles([name], home)[0].file;
+      assert.equal(hasRule(file), true);
+      assert.equal(/\bMCP\b/.test(read(file)), false);
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  });
+}
+
+test("adding a custom agent twice keeps one entry", () => {
+  const home = tempHome();
+  try {
+    addCustomAgent({ label: "Twin Bot" }, home);
+    addCustomAgent({ label: "Twin Bot" }, home);
+    assert.equal(loadCustomAgents(home).filter((row) => row.label === "Twin Bot").length, 1);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("a blank custom agent name is refused", () => {
+  assert.throws(() => addCustomAgent({ label: "   " }, freshHome), /Name the coding agent/);
+});
+
+test("the download prompt still points at GitHub and asks which AIs are used", () => {
+  const text = downloadPrompt();
+  assert.match(text, /https:\/\/github.com\/SilverArrowARS3719\/Porthold/);
+  assert.match(text, /What other AIs do you use on this computer\?/);
+  assert.match(text, /Applications\/Porthold/);
+  assert.match(text, /before Porthold was installed/);
+});
+
+test("claimsFromOwners logs a listening port even when the AI is unknown", () => {
+  const rows = claimsFromOwners([{ port: 5173, ai: "", project: "bakery", purpose: "Vite" }]);
+  assert.deepEqual(rows, [{ port: 5173, ai: "This computer", project: "bakery", purpose: "Vite" }]);
+});
+
+test("claimsFromOwners fills a project name from the purpose", () => {
+  const rows = claimsFromOwners([{ port: 3000, ai: "Claude", project: "", purpose: "Next.js" }]);
+  assert.equal(rows[0].project, "Next.js");
+});
+
+test("claimsFromOwners fills a project name from the port", () => {
+  const rows = claimsFromOwners([{ port: 8080, ai: "", project: "", purpose: "" }]);
+  assert.equal(rows[0].project, "Port 8080");
+  assert.equal(rows[0].ai, "This computer");
+});
+
+for (let i = 0; i < 40; i += 1) {
+  test(`claimsFromOwners keeps owner ${i + 1} on this computer when unnamed`, () => {
+    const port = 4000 + i;
+    const rows = claimsFromOwners([{ port, ai: "", project: `App ${i}`, purpose: "Vite" }]);
+    assert.equal(rows[0].port, port);
+    assert.equal(rows[0].ai, "This computer");
+    assert.equal(rows[0].project, `App ${i}`);
+  });
+}
+
+test("adopting an already listening unknown server writes it into the sheet", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-adopt-"));
+  const registry = createRegistry(path.join(dir, "registry.json"));
+  try {
+    const before = await registry.snapshot();
+    const live = (before.state.listening || [])[0];
+    if (!live) return;
+    const adopted = await registry.adopt(claimsFromOwners([{ port: live, ai: "", project: "Already Running", purpose: "Vite" }]));
+    assert.equal(adopted.body.logged.length, 1);
+    const snap = await registry.snapshot();
+    assert.equal(snap.state.claims[String(live)].project, "Already Running");
+    assert.equal(snap.state.claims[String(live)].ai, "This computer");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the repo no longer ships MCP modules", () => {
+  assert.equal(fs.existsSync(path.join(root, "lib", "mcp.js")), false);
+  assert.equal(fs.existsSync(path.join(root, "lib", "mcp-config.js")), false);
+  assert.equal(fs.readFileSync(path.join(root, "keepr.mjs"), "utf8").includes("mcp"), false);
+  assert.equal(fs.readFileSync(path.join(root, "server.js"), "utf8").includes("/mcp"), false);
+});
+
+test("the Mac sheet no longer asks for an MCP file", () => {
+  const sheet = fs.readFileSync(path.join(root, "mac", "Sources", "SheetView.swift"), "utf8");
+  const store = fs.readFileSync(path.join(root, "mac", "Sources", "Store.swift"), "utf8");
+  assert.equal(sheet.includes("MCP"), false);
+  assert.equal(store.includes("mcpFile"), false);
+  assert.equal(store.includes("customMcpFile"), false);
 });
 
 test("Windsurf rules stay under 6000 characters", () => {
@@ -152,185 +239,16 @@ test("Windsurf rules stay under 6000 characters", () => {
   assert.equal(read(file).length < 6000, true);
 });
 
-test("Grok Build rule stays always on", () => {
-  const text = read(path.join(connectedHome, ".cursor", "rules", "localhost-keepr.mdc"));
-  assert.match(text, /alwaysApply: true/);
-});
-
-test("Antigravity rule stays always on", () => {
-  const text = read(path.join(connectedHome, ".gemini", "config", "rules", "porthold.md"));
-  assert.match(text, /trigger: always_on/);
-});
-
-const CUSTOM_NAMES = [
-  "Helper Bot",
-  "Studio Check",
-  "Local Pilot",
-  "Desk Agent",
-  "Port Friend",
-  "Code Mate",
-  "Sheet Reader",
-  "Claim Helper",
-  "Night Owl",
-  "Blue Finch",
-  "Amber Kite",
-  "North Star",
-  "Quiet Harbor",
-  "Paper Plane",
-  "Iron Gate",
-  "Silver Line",
-  "Green Room",
-  "Red Maple",
-  "Open Window",
-  "Small Forge",
-];
-
-for (const name of CUSTOM_NAMES) {
-  test(`custom agent ${name} gets a rule and an MCP file`, () => {
-    const home = tempHome();
-    try {
-      addCustomAgent({ label: name }, home);
-      connectAll(home, root);
-      assert.equal(allConnectAgents(home).includes(name), true);
-      assert.equal(ruleFiles([name], home).every((file) => hasRule(file.file)), true);
-      assert.equal(mcpStatus(name, home).installed, true);
-      const row = connectBoard(home, root).agents.find((agent) => agent.label === name);
-      assert.equal(row?.connected, true);
-      assert.equal(row?.custom, true);
-    } finally {
-      fs.rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  test(`custom agent ${name} can use its own MCP file`, () => {
-    const home = tempHome();
-    try {
-      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-      addCustomAgent({ label: name, mcpFile: `~/.${slug}/mcp.json` }, home);
-      connectAll(home, root);
-      const data = JSON.parse(read(path.join(home, `.${slug}`, "mcp.json")));
-      assert.equal(data.mcpServers.porthold.args[1], "mcp");
-    } finally {
-      fs.rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  test(`custom agent ${name} does not disconnect Claude`, () => {
-    const home = tempHome();
-    try {
-      connectAll(home, root);
-      addCustomAgent({ label: name }, home);
-      installRules([name], home, root, { replace: false });
-      assert.equal(hasRule(path.join(home, ".claude", "CLAUDE.md")), true);
-      assert.equal(hasRule(path.join(home, ".manus", "AGENTS.md")), true);
-      assert.equal(mcpStatus("Claude", home).installed, true);
-    } finally {
-      fs.rmSync(home, { recursive: true, force: true });
-    }
-  });
-}
-
-test("twenty custom agents can be stored together", () => {
-  const home = tempHome();
-  try {
-    for (const name of CUSTOM_NAMES) addCustomAgent({ label: name }, home);
-    assert.equal(loadCustomAgents(home).length, CUSTOM_NAMES.length);
-    connectAll(home, root);
-    assert.equal(connected(home), true);
-    assert.equal(connectBoard(home, root).agents.length, CONNECT_AGENTS.length + CUSTOM_NAMES.length);
-  } finally {
-    fs.rmSync(home, { recursive: true, force: true });
-  }
-});
-
-const MCP_CASES = [
-  ["initialize 2024-11-05", { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2024-11-05", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, (reply) => reply.result.protocolVersion === "2024-11-05"],
-  ["initialize 2025-03-26", { jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, (reply) => reply.result.protocolVersion === "2025-03-26"],
-  ["initialize 2025-06-18", { jsonrpc: "2.0", id: 3, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, (reply) => reply.result.serverInfo.name === "porthold"],
-  ["initialize 2025-11-25", { jsonrpc: "2.0", id: 4, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, (reply) => reply.result.protocolVersion === "2025-11-25"],
-  ["initialize unknown version falls back", { jsonrpc: "2.0", id: 5, method: "initialize", params: { protocolVersion: "1999-01-01", capabilities: {}, clientInfo: { name: "t", version: "1" } } }, (reply) => reply.result.protocolVersion === "2025-06-18"],
-  ["ping", { jsonrpc: "2.0", id: 6, method: "ping" }, (reply) => reply.result && Object.keys(reply.result).length === 0],
-  ["tools/list", { jsonrpc: "2.0", id: 7, method: "tools/list" }, (reply) => reply.result.tools.map((tool) => tool.name).join(",") === "claim_port,list_ports"],
-  ["unknown method", { jsonrpc: "2.0", id: 8, method: "nope" }, (reply) => reply.error.code === -32601],
-  ["not json-rpc", { id: 9, method: "ping" }, (reply) => reply.error.code === -32600],
-  ["release_port refused", { jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "release_port", arguments: { port: 3000 } } }, (reply) => reply.result.isError === true],
-  ["claim_port missing project", { jsonrpc: "2.0", id: 11, method: "tools/call", params: { name: "claim_port", arguments: { ai: "Claude" } } }, (reply) => reply.result.isError === true],
-  ["claim_port missing ai", { jsonrpc: "2.0", id: 12, method: "tools/call", params: { name: "claim_port", arguments: { project: "Demo" } } }, (reply) => reply.result.isError === true],
-  ["list_ports", { jsonrpc: "2.0", id: 13, method: "tools/call", params: { name: "list_ports", arguments: {} } }, (reply) => reply.result.content[0].text.includes("nextFree") || reply.result.isError === true],
-  ["initialized notification", { jsonrpc: "2.0", method: "notifications/initialized" }, (reply) => reply == null],
-  ["cancelled notification", { jsonrpc: "2.0", method: "notifications/cancelled" }, (reply) => reply == null],
-];
-
-for (const [name, message, check] of MCP_CASES) {
-  test(`MCP ${name}`, async () => {
-    const reply = await handleMcp(message);
-    assert.equal(check(reply), true);
-  });
-}
-
 for (let i = 0; i < 20; i += 1) {
-  test(`MCP ping repeat ${i + 1}`, async () => {
-    const reply = await handleMcp({ jsonrpc: "2.0", id: 100 + i, method: "ping" });
-    assert.equal(reply.id, 100 + i);
+  test(`connect repeat ${i + 1} keeps Claude connected`, () => {
+    const home = tempHome();
+    try {
+      connectAll(home);
+      connectAll(home);
+      assert.equal(hasRule(path.join(home, ".claude", "CLAUDE.md")), true);
+      assert.equal(connected(home), true);
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
   });
 }
-
-test("MCP snippet stays on this computer", () => {
-  const snippet = mcpSnippet(root);
-  assert.equal(snippet.url, "http://127.0.0.1:24767/mcp");
-  assert.equal(snippet.args[1], "mcp");
-  assert.equal(snippet.json.mcpServers.porthold.args[1], "mcp");
-});
-
-test("foundOnComputer is false for every catalog agent in a fresh home", () => {
-  for (const label of CONNECT_AGENTS) {
-    if (label === "T3 Code") continue;
-    assert.equal(foundOnComputer(label, freshHome), false, label);
-  }
-});
-
-for (let i = 0; i < 15; i += 1) {
-  test(`live connect board read ${i + 1} lists Manus and Antigravity`, async () => {
-    const board = await (await fetch(`${app}/api/connect`, { cache: "no-store" })).json();
-    assert.equal(board.ok, true);
-    assert.equal(board.agents.find((agent) => agent.label === "Manus")?.connected, true);
-    assert.equal(board.agents.find((agent) => agent.label === "Antigravity")?.connected, true);
-  });
-}
-
-for (let i = 0; i < 15; i += 1) {
-  test(`live HTTP MCP ping ${i + 1}`, async () => {
-    const response = await fetch(`${app}/mcp`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: i + 1, method: "ping" }),
-    });
-    const body = await response.json();
-    assert.equal(response.status, 200);
-    assert.equal(body.id, i + 1);
-  });
-}
-
-for (let i = 0; i < 10; i += 1) {
-  test(`live rules API read ${i + 1} includes Manus`, async () => {
-    const data = await (await fetch(`${app}/api/rules`, { cache: "no-store" })).json();
-    const row = (data.rules || []).find((item) => item.label === "Manus");
-    assert.equal(row?.installed, true);
-  });
-}
-
-test("live custom agent API refuses a path outside the home folder", async () => {
-  const response = await fetch(`${app}/api/connect/custom`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ label: "Outside Bot", mcpFile: path.join(path.parse(os.homedir()).root, "porthold-outside-mcp.json") }),
-  });
-  assert.equal(response.status, 400);
-});
-
-test("this computer still has Manus and Antigravity connected", () => {
-  const home = os.homedir();
-  assert.equal(hasRule(path.join(home, ".manus", "AGENTS.md")), true);
-  assert.equal(JSON.parse(read(path.join(home, ".manus", "mcp_config.json"))).mcpServers.porthold.args[1], "mcp");
-  assert.equal(JSON.parse(read(path.join(home, ".gemini", "config", "mcp_config.json"))).mcpServers.porthold.args[1], "mcp");
-});

@@ -38,8 +38,8 @@ for (const [latest, current] of notNewer) {
   });
 }
 
-test("the current package version is 1.0.1", () => {
-  assert.equal(currentVersion(), "1.0.1");
+test("the current package version is 1.0.2", () => {
+  assert.equal(currentVersion(), "1.0.2");
 });
 
 test("an empty password is not enough to update", () => {
