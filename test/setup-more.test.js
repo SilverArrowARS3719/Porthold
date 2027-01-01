@@ -73,9 +73,9 @@ test("the Mac installer stays on this Mac", () => {
   assert.match(text, /Node 18/);
 });
 
-test("the pack script offers the Windows zip and the Mac disk image", () => {
+test("the pack script offers the Windows installer and the Mac disk image", () => {
   const text = fs.readFileSync(new URL("../scripts/pack.mjs", import.meta.url), "utf8");
-  assert.match(text, /Porthold-Windows\.zip/);
+  assert.match(text, /file: "Porthold-Setup\.exe"/);
   assert.match(text, /file: "Porthold\.dmg"/);
 });
 

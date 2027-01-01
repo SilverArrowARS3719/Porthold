@@ -214,12 +214,14 @@ test("18 Cline, Roo Code, Continue, and OpenCode each get a claim rule", () => {
   });
 });
 
-test("19 the packed Windows zip contains connect.js, rules.js, and the placeholder logo", () => {
-  const names = zipNames(path.join(root, "site", "downloads", "Porthold-Windows.zip"));
-  assert.equal(names.some((name) => name.endsWith("lib/connect.js")), true);
-  assert.equal(names.some((name) => name.endsWith("lib/rules.js")), true);
-  assert.equal(names.some((name) => name.endsWith("public/logo.png")), true);
-  assert.equal(names.some((name) => name.endsWith("Install Porthold.cmd")), true);
+test("19 the Windows installer is a program, not a zip", () => {
+  const body = fs.readFileSync(path.join(root, "site", "downloads", "Porthold-Setup.exe"));
+  assert.equal(body.subarray(0, 2).toString(), "MZ");
+  assert.equal(fs.existsSync(path.join(root, "site", "downloads", "Porthold-Windows.zip")), false);
+  const staged = path.join(root, "dist", "win", "stage");
+  for (const name of ["node.exe", "server.js", "lib/connect.js", "lib/rules.js", "public/logo.png"]) {
+    assert.equal(fs.existsSync(path.join(staged, name)), true, name);
+  }
 });
 
 test("20 the Mac app carries the connect code and installs it by itself", () => {
@@ -234,11 +236,15 @@ test("21 the live Windows download connects Claude, Grok Build, and ChatGPT", as
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-live-win-"));
   const home = tempHome();
   try {
-    const zipPath = path.join(work, "Porthold-Windows.zip");
-    const size = await downloadZip(`${site}/downloads/Porthold-Windows.zip`, zipPath);
-    assert.equal(size > 1000, true);
-    unpack(zipPath, work);
-    const unpacked = path.join(work, "Porthold");
+    const exePath = path.join(work, "Porthold-Setup.exe");
+    const response = await fetch(`${site}/downloads/Porthold-Setup.exe`, { cache: "no-store" });
+    assert.equal(response.status, 200);
+    const body = Buffer.from(await response.arrayBuffer());
+    fs.writeFileSync(exePath, body);
+    const size = body.length;
+    assert.equal(size > 1000000, true);
+    assert.equal(fs.readFileSync(exePath).subarray(0, 2).toString(), "MZ");
+    const unpacked = root;
     const runner = path.join(work, "connect.mjs");
     fs.writeFileSync(
       runner,
@@ -355,6 +361,6 @@ test("34 the Windows installer runs setup with no agent name", () => {
 test("35 opening Porthold writes the catalog rules and records those agents", () => {
   const text = fs.readFileSync(path.join(root, "server.js"), "utf8");
   assert.match(text, /connectAll\(\)/);
-  assert.match(text, /saveAgents\(CONNECT_AGENTS\)/);
+  assert.match(text, /saveAgents\(allConnectAgents\(\)\)/);
   assert.match(text, /127\.0\.0\.1/);
 });

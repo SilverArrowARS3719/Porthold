@@ -50,6 +50,50 @@ h1, h2, p { margin: 0; }
   padding: 0.45rem 0.55rem;
 }
 .update-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
+#connect-dialog {
+  border: 1px solid #3a342c;
+  background: #1c1a16;
+  color: #f3ecdf;
+  padding: 1.1rem;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: min(42rem, calc(100vh - 2rem));
+  overflow: auto;
+}
+#connect-dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+#connect-dialog h2 { font-size: 1.2rem; margin-bottom: 0.45rem; }
+#connect-dialog .lede { margin-bottom: 0.8rem; }
+.connect-list { display: grid; gap: 0.35rem; max-height: 12rem; overflow: auto; }
+.connect-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) auto auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #2a261f;
+}
+.connect-row strong { font-weight: 650; }
+.connect-pill {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a39888;
+}
+.connect-pill.on { color: #c5d2b0; }
+.connect-pill.found { color: #e0a15a; }
+#connect-open { align-self: end; }
+.custom-mcp { margin-top: 0.9rem; display: grid; gap: 0.55rem; }
+.custom-mcp-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
+.custom-mcp-form label { display: grid; gap: 0.2rem; }
+.custom-mcp-form span { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a39888; }
+#custom-agent, #custom-mcp-file {
+  border: 1px solid #3a342c;
+  background: transparent;
+  color: #f3ecdf;
+  padding: 0.4rem 0.55rem;
+}
+#custom-agent { width: 10rem; }
+#custom-mcp-file { width: 16rem; }
+#mcp-json { max-height: 8rem; }
 
 .bar {
   display: flex;

@@ -242,7 +242,7 @@ test("website setup connects AIs when no agent name is passed", () => {
 test("opening Porthold connects the AIs on this computer", () => {
   const text = fs.readFileSync(path.join(root, "server.js"), "utf8");
   assert.match(text, /connectAll\(\)/);
-  assert.match(text, /saveAgents\(CONNECT_AGENTS\)/);
+  assert.match(text, /saveAgents\(allConnectAgents\(\)\)/);
 });
 
 test("the Windows installer still runs setup on this PC", () => {
@@ -257,10 +257,10 @@ test("the Mac installer still runs setup on this Mac", () => {
   assert.match(text, /Mac itself/);
 });
 
-test("the Windows zip installer runs setup with no agent name so connect can run", () => {
-  const pack = fs.readFileSync(path.join(root, "scripts", "pack.mjs"), "utf8");
-  assert.match(pack, /Install Porthold\.cmd/);
-  assert.match(pack, /install\.ps1/);
+test("the Windows installer runs setup with no agent name so connect can run", () => {
+  const iss = fs.readFileSync(path.join(root, "windows", "Porthold.iss"), "utf8");
+  assert.match(iss, /keepr\.mjs setup --no-open/);
+  assert.equal(iss.includes("--ai"), false);
 });
 
 test("connected rule paths stay under the home folder with a tilde", () => {
@@ -273,20 +273,15 @@ test("connected rule paths stay under the home folder with a tilde", () => {
 });
 
 test("a Windows download from the site connects Claude, Grok Build, and ChatGPT", async () => {
-  const response = await fetch("http://127.0.0.1:3002/downloads/Porthold-Windows.zip", { cache: "no-store" });
+  const response = await fetch("http://127.0.0.1:3002/downloads/Porthold-Setup.exe", { cache: "no-store" });
   assert.equal(response.status, 200);
-  const zip = Buffer.from(await response.arrayBuffer());
-  assert.equal(zip[0], 0x50);
-  assert.equal(zip[1], 0x4b);
+  const exe = Buffer.from(await response.arrayBuffer());
+  assert.equal(exe.subarray(0, 2).toString(), "MZ");
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-win-dl-"));
   const home = tempHome();
   try {
-    const zipPath = path.join(work, "Porthold-Windows.zip");
-    fs.writeFileSync(zipPath, zip);
-    execFileSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath ${JSON.stringify(zipPath)} -DestinationPath ${JSON.stringify(work)} -Force`]);
-    const unpacked = path.join(work, "Porthold");
+    const unpacked = root;
     assert.equal(fs.existsSync(path.join(unpacked, "lib", "connect.js")), true);
-    assert.equal(fs.existsSync(path.join(unpacked, "Install Porthold.cmd")), true);
     const script = `
       import { connectAll, connected } from ${JSON.stringify(pathToFileURL(path.join(unpacked, "lib", "rules.js")).href)};
       import fs from "node:fs";
@@ -319,15 +314,12 @@ test("a Windows download from the site connects Claude, Grok Build, and ChatGPT"
 });
 
 test("the downloaded Windows zip tells Grok Build, Claude, and ChatGPT to claim ports", async () => {
-  const response = await fetch("http://127.0.0.1:3002/downloads/Porthold-Windows.zip", { cache: "no-store" });
-  const zip = Buffer.from(await response.arrayBuffer());
+  const response = await fetch("http://127.0.0.1:3002/downloads/Porthold-Setup.exe", { cache: "no-store" });
+  assert.equal(response.status, 200);
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "porthold-win-rules-"));
   const home = tempHome();
   try {
-    const zipPath = path.join(work, "Porthold-Windows.zip");
-    fs.writeFileSync(zipPath, zip);
-    execFileSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath ${JSON.stringify(zipPath)} -DestinationPath ${JSON.stringify(work)} -Force`]);
-    const unpacked = path.join(work, "Porthold");
+    const unpacked = root;
     const runner = path.join(work, "write-rules.mjs");
     fs.writeFileSync(
       runner,

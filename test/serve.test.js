@@ -33,8 +33,8 @@ test("site files do not include a personal path", () => {
   }
 });
 
-test("the Windows download zip exists and is not empty", () => {
-  const file = path.join(site, "downloads", "Porthold-Windows.zip");
+test("the Windows installer exists and is not empty", () => {
+  const file = path.join(site, "downloads", "Porthold-Setup.exe");
   assert.equal(fs.existsSync(file), true);
   assert.equal(fs.statSync(file).size > 1000, true);
 });

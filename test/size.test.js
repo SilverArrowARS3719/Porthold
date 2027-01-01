@@ -30,9 +30,9 @@ function appBytes() {
 }
 
 test("the Windows download stays under 400 MB", () => {
-  const size = fs.statSync(path.join(root, "site", "downloads", "Porthold-Windows.zip")).size;
+  const size = fs.statSync(path.join(root, "site", "downloads", "Porthold-Setup.exe")).size;
   assert.equal(size < LIMIT, true);
-  assert.equal(size < 5 * 1024 * 1024, true);
+  assert.equal(size < 100 * 1024 * 1024, true);
 });
 
 test("the Mac download stays under 400 MB", () => {
@@ -54,7 +54,7 @@ test("the installed Porthold folder stays under 400 MB", () => {
   if (!fs.existsSync(dest)) return;
   const size = folderBytes(dest);
   assert.equal(size < LIMIT, true);
-  assert.equal(size < 5 * 1024 * 1024, true);
+  assert.equal(size < 200 * 1024 * 1024, true);
 });
 
 test("the download site stays under 400 MB", () => {

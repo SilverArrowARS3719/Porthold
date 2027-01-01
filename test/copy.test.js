@@ -43,10 +43,14 @@ const phrases = [
   ["siteReadme", "How to update"],
   ["siteReadme", "Done by RAM"],
   ["publicPage", "Porthold™ 2027"],
+  ["publicPage", "Connect your AIs"],
+  ["publicPage", "Connect AIs"],
+  ["publicPage", "Manus"],
+  ["publicPage", "Copy JSON"],
   ["publicPage", "/logo.png"],
   ["publicPage", "Update available"],
   ["publicCss", ".trademark"],
-  ["version", "1.0.0"],
+  ["version", "1.0.1"],
   ["favicon", "#0a0a0c"],
   ["favicon", "#f5f2ec"],
 ];
@@ -99,7 +103,7 @@ test("the download site does not link to GitHub", () => {
 });
 
 test("download files for both computers are present", () => {
-  assert.equal(fs.existsSync(new URL("../site/downloads/Porthold-Windows.zip", import.meta.url)), true);
+  assert.equal(fs.existsSync(new URL("../site/downloads/Porthold-Setup.exe", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/downloads/Porthold.dmg", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/assets/sheet.png", import.meta.url)), true);
   assert.equal(fs.existsSync(new URL("../site/assets/held.png", import.meta.url)), true);

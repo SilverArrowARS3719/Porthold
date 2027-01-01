@@ -77,7 +77,7 @@ function aiClass(name) {
 }
 
 function aiChoices(agents) {
-  const names = ["Grok Build", "Claude", "Codex", "ChatGPT", "Cursor", "T3 Code", "Ghostty", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue"];
+  const names = ["Grok Build", "Claude", "Codex", "ChatGPT", "Cursor", "T3 Code", "Ghostty", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue", "Manus"];
   for (const name of agents || []) {
     if (name && !names.includes(name)) names.push(name);
   }
@@ -263,7 +263,7 @@ function fillAgentPicks(agents) {
   for (const box of document.querySelectorAll("#agent-picks input[type=checkbox]")) {
     box.checked = saved.has(box.value);
   }
-  const known = new Set(["Grok Build", "Claude", "Codex", "ChatGPT", "Cursor", "T3 Code", "Ghostty", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue"]);
+  const known = new Set(["Grok Build", "Claude", "Codex", "ChatGPT", "Cursor", "T3 Code", "Ghostty", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue", "Manus"]);
   const extra = [...saved].filter((name) => !known.has(name));
   const other = document.querySelector("#other-agent");
   if (other && extra.length) other.value = extra.join(", ");
@@ -552,6 +552,121 @@ updateForm.addEventListener("submit", async (event) => {
   }
 });
 
+const connectDialog = document.querySelector("#connect-dialog");
+const connectList = document.querySelector("#connect-list");
+const connectNote = document.querySelector("#connect-note");
+const connectAllButton = document.querySelector("#connect-all");
+const connectOpen = document.querySelector("#connect-open");
+
+let mcpSnippet = null;
+
+function renderConnect(board) {
+  connectList.replaceChildren();
+  mcpSnippet = board.snippet || mcpSnippet;
+  const jsonView = document.querySelector("#mcp-json");
+  if (jsonView && mcpSnippet) jsonView.textContent = JSON.stringify(mcpSnippet.json, null, 2);
+  for (const agent of board.agents || []) {
+    const row = el("div", "connect-row");
+    const name = el("strong", "", agent.label);
+    const found = el("span", `connect-pill${agent.found ? " found" : ""}`, agent.found ? "Found here" : "Not found yet");
+    const status = el("span", `connect-pill${agent.connected ? " on" : ""}`, agent.connected ? "Connected" : "Needs connect");
+    row.append(name, found, status);
+    connectList.append(row);
+  }
+}
+
+async function loadConnect(openIfNew) {
+  const response = await fetch("/api/connect", { cache: "no-store" });
+  const board = await response.json();
+  renderConnect(board);
+  if (openIfNew && !board.seen) connectDialog.showModal();
+  return board;
+}
+
+connectOpen.addEventListener("click", () => {
+  connectNote.textContent = "";
+  loadConnect(false).then(() => connectDialog.showModal()).catch(() => {
+    connectNote.textContent = "Porthold could not read the AI connections.";
+    connectNote.className = "form-note error";
+    connectDialog.showModal();
+  });
+});
+
+connectAllButton.addEventListener("click", async () => {
+  connectAllButton.disabled = true;
+  connectAllButton.textContent = "Connecting";
+  connectNote.textContent = "";
+  connectNote.className = "form-note";
+  try {
+    const response = await fetch("/api/connect", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const board = await response.json();
+    if (!board.ok) throw new Error(board.error || "Could not connect the AIs.");
+    renderConnect(board);
+    const ready = (board.agents || []).filter((agent) => agent.connected).length;
+    connectNote.textContent = `${ready} of ${(board.agents || []).length} AIs are connected on this computer.`;
+    connectNote.className = "form-note ok";
+    loadRules().catch(() => {});
+  } catch (error) {
+    connectNote.textContent = error.message;
+    connectNote.className = "form-note error";
+  } finally {
+    connectAllButton.disabled = false;
+    connectAllButton.textContent = "Connect all";
+  }
+});
+
+document.querySelector("#custom-add").addEventListener("click", async () => {
+  const label = document.querySelector("#custom-agent").value.trim();
+  const mcpFile = document.querySelector("#custom-mcp-file").value.trim();
+  connectNote.textContent = "";
+  connectNote.className = "form-note";
+  try {
+    if (!label) throw new Error("Name the coding agent.");
+    const response = await fetch("/api/connect/custom", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ label, mcpFile }),
+    });
+    const board = await response.json();
+    if (!board.ok) throw new Error(board.error || "Could not add that coding agent.");
+    renderConnect(board);
+    document.querySelector("#custom-agent").value = "";
+    document.querySelector("#custom-mcp-file").value = "";
+    connectNote.textContent = `${label} is connected on this computer.`;
+    connectNote.className = "form-note ok";
+    fillAiMenu(board.agents?.map((agent) => agent.label));
+    loadRules().catch(() => {});
+  } catch (error) {
+    connectNote.textContent = error.message;
+    connectNote.className = "form-note error";
+  }
+});
+
+document.querySelector("#copy-mcp-json").addEventListener("click", () => {
+  copyAsk(document.querySelector("#mcp-json"), document.querySelector("#copy-mcp-json"));
+});
+document.querySelector("#copy-mcp-url").addEventListener("click", async () => {
+  const button = document.querySelector("#copy-mcp-url");
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText(mcpSnippet?.url || "http://127.0.0.1:24767/mcp");
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Copy failed";
+  }
+  setTimeout(() => {
+    button.textContent = label;
+  }, 1200);
+});
+
+connectDialog.addEventListener("close", () => {
+  fetch("/api/connect/seen", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => {});
+});
+
 refresh().catch(() => {
   summary.textContent = "Porthold isn't answering.";
 });
@@ -559,6 +674,7 @@ checkForUpdate().catch(() => {});
 loadRules().catch(() => {
   ruleView.textContent = "Could not load the rules.";
 });
+loadConnect(true).catch(() => {});
 setInterval(() => {
   refresh().catch(() => {});
 }, 2000);

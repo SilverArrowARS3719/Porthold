@@ -8,8 +8,10 @@ import { createRegistry } from "./lib/registry.js";
 import { installWindowsApp, restartServer } from "./launch.mjs";
 import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
 import { CONNECT_AGENTS } from "./lib/connect.js";
+import { addCustomAgent, allConnectAgents } from "./lib/custom-agents.js";
+import { handleMcp } from "./lib/mcp.js";
 import { readOwners } from "./lib/owners.js";
-import { connectAll, installRules, rulesStatus } from "./lib/rules.js";
+import { connectAll, connectBoard, installRules, markConnectSeen, rulesStatus } from "./lib/rules.js";
 import { macAppBundle } from "./lib/setup.js";
 import { applyUpdate, checkUpdate } from "./lib/update.js";
 
@@ -136,7 +138,58 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/rules") {
-      send(res, 200, { ok: true, rules: rulesStatus(CONNECT_AGENTS) });
+      send(res, 200, { ok: true, rules: rulesStatus(allConnectAgents()) });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/connect") {
+      send(res, 200, connectBoard());
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/connect") {
+      const body = await readBody(req);
+      const agents = parseAgents(body.agents || allConnectAgents());
+      const chosen = agents.length ? agents : allConnectAgents();
+      saveAgents(chosen);
+      const written = installRules(chosen);
+      send(res, 200, { ok: true, written, ...connectBoard() });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/connect/custom") {
+      const body = await readBody(req);
+      try {
+        addCustomAgent(body);
+        const label = parseAgents(body.label)[0];
+        saveAgents([...loadAgents(), label]);
+        installRules([label], undefined, undefined, { replace: false });
+        send(res, 200, { ok: true, ...connectBoard() });
+      } catch (error) {
+        send(res, 400, { ok: false, error: error.message || "Could not add that coding agent." });
+      }
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/connect/seen") {
+      markConnectSeen();
+      send(res, 200, { ok: true, seen: true });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/mcp") {
+      send(res, 200, { ok: true, name: "porthold", transport: "streamable-http" });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/mcp") {
+      const body = await readBody(req);
+      const messages = Array.isArray(body) ? body : [body];
+      const answers = [];
+      for (const message of messages) {
+        const answer = await handleMcp(message);
+        if (answer) answers.push(answer);
+      }
+      if (!answers.length) {
+        res.writeHead(202, { "Cache-Control": "no-store" });
+        res.end();
+        return;
+      }
+      send(res, 200, Array.isArray(body) ? answers : answers[0]);
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/install-rules") {
@@ -194,7 +247,7 @@ setInterval(() => {
 server.listen(PORTHOLD_PORT, "127.0.0.1", () => {
   try {
     connectAll();
-    saveAgents(CONNECT_AGENTS);
+    saveAgents(allConnectAgents());
   } catch (error) {
     console.error(error.message || "Porthold could not connect the AIs on this computer.");
   }

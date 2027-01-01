@@ -52,12 +52,11 @@ test("the live site still serves the logo, screenshots, and stylesheet", async (
   assert.match(css.text, /#d7ebcf/);
 });
 
-test("the live Windows download is a zip", async () => {
-  const file = await get("/downloads/Porthold-Windows.zip");
+test("the live Windows download is an installer", async () => {
+  const file = await get("/downloads/Porthold-Setup.exe");
   assert.equal(file.status, 200);
-  assert.equal(file.body.length > 1000, true);
-  assert.equal(file.body[0], 0x50);
-  assert.equal(file.body[1], 0x4b);
+  assert.equal(file.body.length > 1000000, true);
+  assert.equal(file.body.subarray(0, 2).toString(), "MZ");
 });
 
 test("the live Mac download is a disk image", async () => {
@@ -71,8 +70,8 @@ test("the live version feed stays on the website", async () => {
   const feed = await get("/version.json");
   assert.equal(feed.status, 200);
   const data = JSON.parse(feed.text);
-  assert.equal(data.version, "1.0.0");
-  assert.equal(data.windows, "downloads/Porthold-Windows.zip");
+  assert.equal(data.version, "1.0.1");
+  assert.equal(data.windows, "downloads/Porthold-Setup.exe");
   assert.equal(data.mac, "downloads/Porthold.dmg");
 });
 

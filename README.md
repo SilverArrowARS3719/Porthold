@@ -16,6 +16,8 @@ Node 18 or newer is required. On a Mac, Porthold is a real app. Open Porthold.ap
 
 Porthold shows which ports are in use, which AI holds them, and what the project is. Each AI may hold at most 3 ports. A port logged once stays logged until you clear it in Porthold. Agents claim a port only when they start a server. Ask which other AIs are used only while installing.
 
+When Porthold opens, the sheet shows Connect your AIs. That writes a rule for each coding AI on this computer, and adds Porthold as an MCP server where that AI supports it. The list shows which AIs were found here and which ones are connected. You can add another coding agent, including Manus. If that agent asks for Custom MCP, copy the JSON or use the address on this computer.
+
 ## Put it on a Mac
 
 On the Mac itself. Xcode Command Line Tools are required so setup can build Porthold.app.

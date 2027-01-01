@@ -3,3 +3,5 @@ node_modules/
 Thumbs.db
 dist/
 site/downloads/*.dmg
+site/downloads/*.exe
+site/downloads/*.zip

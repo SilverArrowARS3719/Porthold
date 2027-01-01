@@ -42,7 +42,40 @@
         <button type="button" id="show-all" aria-pressed="true">All 3000–9999</button>
         <button type="button" id="show-held" aria-pressed="false">Held only</button>
       </div>
+      <button type="button" id="connect-open">Connect AIs</button>
     </header>
+
+    <dialog id="connect-dialog">
+      <form method="dialog" id="connect-form">
+        <h2>Connect your AIs</h2>
+        <p class="lede">Porthold writes a rule for each coding AI on this computer. Where that AI supports MCP, Porthold also adds itself as a local server. Then those AIs ask Porthold for a free port before they start a local website.</p>
+        <div class="connect-list" id="connect-list"></div>
+        <div class="custom-mcp">
+          <p class="lede">Add a custom MCP for another coding agent, including Manus. Porthold writes the rule and the MCP entry. If that agent asks for Custom MCP, copy the JSON or the address on this computer.</p>
+          <div class="custom-mcp-form">
+            <label>
+              <span>Agent</span>
+              <input id="custom-agent" type="text" maxlength="40" placeholder="Manus, or another name" autocomplete="off" />
+            </label>
+            <label>
+              <span>MCP file</span>
+              <input id="custom-mcp-file" type="text" maxlength="200" placeholder="~/path/to/mcp.json" autocomplete="off" />
+            </label>
+            <button type="button" id="custom-add">Add agent</button>
+          </div>
+          <pre class="rule" id="mcp-json"></pre>
+          <div class="update-actions">
+            <button type="button" id="copy-mcp-json">Copy JSON</button>
+            <button type="button" id="copy-mcp-url">Copy address</button>
+          </div>
+        </div>
+        <p class="form-note" id="connect-note" role="status"></p>
+        <div class="update-actions">
+          <button type="button" class="primary" id="connect-all">Connect all</button>
+          <button type="submit" id="connect-done">Done</button>
+        </div>
+      </form>
+    </dialog>
 
     <div class="sheet" id="sheet">
       <div class="viewport" id="viewport">
@@ -81,6 +114,7 @@
             <li role="option" data-ai="Cline" aria-selected="false">Cline</li>
             <li role="option" data-ai="Roo Code" aria-selected="false">Roo Code</li>
             <li role="option" data-ai="Continue" aria-selected="false">Continue</li>
+            <li role="option" data-ai="Manus" aria-selected="false">Manus</li>
           </ul>
         </div>
         <label>
@@ -137,6 +171,7 @@
           <label><input type="checkbox" value="Cline" /> Cline</label>
           <label><input type="checkbox" value="Roo Code" /> Roo Code</label>
           <label><input type="checkbox" value="Continue" /> Continue</label>
+          <label><input type="checkbox" value="Manus" /> Manus</label>
           <label class="other-agent">
             <span>Another agent</span>
             <input id="other-agent" type="text" maxlength="40" placeholder="Name" autocomplete="off" />

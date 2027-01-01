@@ -30,6 +30,20 @@ struct ClaimReply: Decodable {
   var port: Int?
 }
 
+struct ConnectAgent: Decodable, Identifiable {
+  var id: String { label }
+  var label: String
+  var found: Bool
+  var connected: Bool
+}
+
+struct ConnectBoard: Decodable {
+  var ok: Bool?
+  var seen: Bool?
+  var agents: [ConnectAgent]?
+  var error: String?
+}
+
 struct SheetRow: Identifiable {
   var id: Int { port }
   var port: Int
@@ -58,6 +72,12 @@ final class Store: ObservableObject {
   @Published var askPassword = false
   @Published var password = ""
   @Published var updateNote = ""
+  @Published var showConnect = false
+  @Published var connectAgents: [ConnectAgent] = []
+  @Published var connectNote = ""
+  @Published var connecting = false
+  @Published var customAgent = ""
+  @Published var customMcpFile = ""
 
   private let base = URL(string: "http://127.0.0.1:24767")!
   private var state: PortState?
@@ -67,6 +87,7 @@ final class Store: ObservableObject {
     Task { await ensureServer() }
     refresh()
     checkUpdate()
+    loadConnect(openIfNew: true)
     timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
       Task { @MainActor in self?.refresh() }
     }
@@ -161,6 +182,84 @@ final class Store: ObservableObject {
 
   func name(_ row: SheetRow) {
     port = String(row.port)
+  }
+
+  func loadConnect(openIfNew: Bool) {
+    Task {
+      do {
+        let (data, _) = try await URLSession.shared.data(from: base.appending(path: "api/connect"))
+        let board = try JSONDecoder().decode(ConnectBoard.self, from: data)
+        connectAgents = board.agents ?? []
+        if openIfNew && board.seen != true { showConnect = true }
+      } catch {
+        if openIfNew { connectNote = "Porthold could not read the AI connections." }
+      }
+    }
+  }
+
+  func connectAllAis() {
+    connecting = true
+    connectNote = ""
+    Task {
+      do {
+        var request = URLRequest(url: base.appending(path: "api/connect"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data("{}".utf8)
+        let (data, _) = try await URLSession.shared.data(for: request)
+        let board = try JSONDecoder().decode(ConnectBoard.self, from: data)
+        connectAgents = board.agents ?? []
+        let ready = connectAgents.filter(\.connected).count
+        connectNote = "\(ready) of \(connectAgents.count) AIs are connected on this computer."
+      } catch {
+        connectNote = "Porthold did not answer."
+      }
+      connecting = false
+    }
+  }
+
+  func addCustomAgent() {
+    let label = customAgent.trimmingCharacters(in: .whitespacesAndNewlines)
+    if label.isEmpty {
+      connectNote = "Name the coding agent."
+      return
+    }
+    connecting = true
+    Task {
+      do {
+        var request = URLRequest(url: base.appending(path: "api/connect/custom"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+          "label": label,
+          "mcpFile": customMcpFile.trimmingCharacters(in: .whitespacesAndNewlines),
+        ])
+        let (data, _) = try await URLSession.shared.data(for: request)
+        let board = try JSONDecoder().decode(ConnectBoard.self, from: data)
+        if board.ok == false {
+          connectNote = board.error ?? "Could not add that coding agent."
+        } else {
+          connectAgents = board.agents ?? []
+          connectNote = "\(label) is connected on this computer."
+          customAgent = ""
+          customMcpFile = ""
+        }
+      } catch {
+        connectNote = "Porthold did not answer."
+      }
+      connecting = false
+    }
+  }
+
+  func finishConnect() {
+    showConnect = false
+    Task {
+      var request = URLRequest(url: base.appending(path: "api/connect/seen"))
+      request.httpMethod = "POST"
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.httpBody = Data("{}".utf8)
+      _ = try? await URLSession.shared.data(for: request)
+    }
   }
 
   func checkUpdate() {

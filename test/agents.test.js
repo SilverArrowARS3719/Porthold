@@ -31,6 +31,8 @@ const aliases = [
   ["cline", "Cline"],
   ["roo code", "Roo Code"],
   ["continue", "Continue"],
+  ["manus", "Manus"],
+  ["manus studio", "Manus"],
 ];
 
 for (const [input, expected] of aliases) {

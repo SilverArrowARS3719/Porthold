@@ -16,7 +16,7 @@ async function loadManifest() {
   }
   return {
     mac: { file: "Porthold.dmg", label: "Mac", kind: "dmg" },
-    windows: { file: "Porthold-Windows.zip", label: "Windows", kind: "zip" },
+    windows: { file: "Porthold-Setup.exe", label: "Windows", kind: "exe" },
   };
 }
 

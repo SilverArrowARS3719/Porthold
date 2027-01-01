@@ -4,6 +4,7 @@ import { PORTHOLD_PORT } from "./lib/constants.js";
 import { installWindowsApp } from "./launch.mjs";
 import { setup } from "./lib/install.js";
 import { loadAgents, parseAgents, saveAgents } from "./lib/agents.js";
+import { startMcp } from "./lib/mcp.js";
 import { homePlace, installRules } from "./lib/rules.js";
 import { askAgentsPrompt } from "./lib/setup.js";
 
@@ -34,6 +35,7 @@ function help() {
   node keepr.mjs claim --ai "Claude" --project "Name" --path "/path/to/project"
   Clear a port in Porthold. Agents do not release a logged port.
   node keepr.mjs status
+  node keepr.mjs mcp
   node keepr.mjs install --ai "Grok Build" --also "Claude"
   node keepr.mjs setup --ai "Grok Build" --also "Claude"
 `);
@@ -101,7 +103,9 @@ if (command === "install") {
   process.exit(0);
 }
 
-if (command === "status") {
+if (command === "mcp") {
+  startMcp();
+} else if (command === "status") {
   const data = await call("/api/state");
   const listening = new Set(data.listening || []);
   const claims = data.claims || {};
@@ -151,5 +155,7 @@ if (command === "release") {
   process.exit(data.ok ? 0 : 1);
 }
 
-help();
-process.exit(1);
+if (command !== "mcp") {
+  help();
+  process.exit(1);
+}

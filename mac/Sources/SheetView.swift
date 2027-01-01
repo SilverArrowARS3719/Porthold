@@ -23,6 +23,50 @@ struct SheetView: View {
       table
       footer
     }
+    .sheet(isPresented: $store.showConnect) {
+      VStack(alignment: .leading, spacing: 12) {
+        Text("Connect your AIs")
+          .font(.system(size: 18, weight: .bold))
+        Text("Porthold writes a rule for each coding AI on this computer. Where that AI supports MCP, Porthold also adds itself as a local server. Then those AIs ask Porthold for a free port before they start a local website.")
+          .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+        ScrollView {
+          VStack(alignment: .leading, spacing: 8) {
+            ForEach(store.connectAgents) { agent in
+              HStack {
+                Text(agent.label)
+                Spacer()
+                Text(agent.found ? "Found here" : "Not found yet")
+                  .foregroundStyle(agent.found ? Color(red: 0.878, green: 0.631, blue: 0.353) : Color(red: 0.639, green: 0.596, blue: 0.533))
+                Text(agent.connected ? "Connected" : "Needs connect")
+                  .foregroundStyle(agent.connected ? Color(red: 0.773, green: 0.824, blue: 0.690) : Color(red: 0.639, green: 0.596, blue: 0.533))
+              }
+            }
+          }
+        }
+        .frame(maxHeight: 240)
+        Text("Add a custom MCP for another coding agent, including Manus. If that agent asks for Custom MCP, copy the JSON from Porthold.")
+          .foregroundStyle(Color(red: 0.639, green: 0.596, blue: 0.533))
+        HStack {
+          TextField("Agent name", text: $store.customAgent)
+            .textFieldStyle(.plain)
+            .padding(6)
+            .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
+          TextField("~/path/to/mcp.json", text: $store.customMcpFile)
+            .textFieldStyle(.plain)
+            .padding(6)
+            .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
+          Button("Add agent") { store.addCustomAgent() }
+        }
+        Text(store.connectNote)
+        HStack {
+          Button(store.connecting ? "Connecting" : "Connect all") { store.connectAllAis() }
+            .disabled(store.connecting)
+          Button("Done") { store.finishConnect() }
+        }
+      }
+      .padding(20)
+      .frame(width: 460)
+    }
     .sheet(isPresented: $store.askPassword) {
       VStack(alignment: .leading, spacing: 12) {
         Text("Update available. Please type in your password to update the app.")
@@ -88,6 +132,15 @@ struct SheetView: View {
           store.rebuild()
         }
       }
+      Button("Connect AIs") {
+        store.connectNote = ""
+        store.loadConnect(openIfNew: false)
+        store.showConnect = true
+      }
+      .buttonStyle(.plain)
+      .padding(.horizontal, 8)
+      .padding(.vertical, 6)
+      .overlay(Rectangle().stroke(Color(red: 0.227, green: 0.204, blue: 0.173)))
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 12)
@@ -128,7 +181,7 @@ struct SheetView: View {
       HStack(alignment: .bottom, spacing: 10) {
         labeled("AI") {
           Menu {
-            ForEach(["Grok Build", "Claude", "Codex", "ChatGPT", "T3 Code", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue"], id: \.self) { name in
+            ForEach(["Grok Build", "Claude", "Codex", "ChatGPT", "T3 Code", "Antigravity", "Gemini", "Windsurf", "OpenCode", "Cline", "Roo Code", "Continue", "Manus"], id: \.self) { name in
               Button(name) { store.ai = name }
             }
           } label: {
