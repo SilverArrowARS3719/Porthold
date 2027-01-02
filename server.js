@@ -130,8 +130,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/rules") {
-      const agents = loadAgents();
-      send(res, 200, { ok: true, rules: rulesStatus(agents.length ? agents : allConnectAgents()) });
+      send(res, 200, { ok: true, rules: rulesStatus(allConnectAgents()) });
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/connect") {
