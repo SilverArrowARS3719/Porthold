@@ -17,7 +17,9 @@ if ((Test-Path (Join-Path $here "server.js")) -and (Test-Path (Join-Path $here "
   if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Write-Error "Git is needed to download Porthold."
   }
-  if (-not (Test-Path (Join-Path $dest "server.js"))) {
+  if (Test-Path (Join-Path $dest ".git")) {
+    git -C $dest pull --ff-only
+  } elseif (-not (Test-Path (Join-Path $dest "server.js"))) {
     New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
     git clone https://github.com/SilverArrowARS3719/Porthold.git $dest
   }

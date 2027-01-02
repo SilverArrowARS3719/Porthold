@@ -32,7 +32,9 @@ else
     echo "Git is needed to download Porthold."
     exit 1
   fi
-  if [ ! -f "$dest/server.js" ]; then
+  if [ -d "$dest/.git" ]; then
+    git -C "$dest" pull --ff-only
+  elif [ ! -f "$dest/server.js" ]; then
     git clone https://github.com/SilverArrowARS3719/Porthold.git "$dest"
   fi
   cd "$dest"

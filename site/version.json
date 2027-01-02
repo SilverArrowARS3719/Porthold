@@ -1,6 +1,6 @@
 {
-  "version": "1.0.2",
-  "notes": "Install Porthold from GitHub with an AI on this computer. Rules only. Projects already running are logged.",
-  "windows": "https://github.com/SilverArrowARS3719/Porthold",
-  "mac": "https://github.com/SilverArrowARS3719/Porthold"
+  "version": "1.0.3",
+  "notes": "Copy the GitHub install prompt, update from GitHub, and keep projects that were already running.",
+  "windows": "https://github.com/SilverArrowARS3719/Porthold/archive/refs/heads/main.zip",
+  "mac": "https://github.com/SilverArrowARS3719/Porthold/archive/refs/heads/main.zip"
 }

@@ -21,7 +21,7 @@
         <a href="#how">How to use</a>
         <a href="#local">On this computer</a>
         <a href="#update">Update</a>
-        <a class="download" data-download href="download.html">Install</a>
+        <a class="download" data-download href="download.html">Get install steps</a>
       </nav>
     </header>
 
@@ -34,7 +34,11 @@
           <h1>Install Porthold from GitHub</h1>
           <p class="lede">Each AI gets its own localhost port on this computer. Porthold shows ports 3000 through 9999, which AI holds each one, and what the project is for.</p>
           <p class="lede">The list stays on this Mac or Windows PC. There is no account and no database.</p>
-          <a class="download large" data-download href="download.html">Install</a>
+          <div class="hero-actions">
+            <button type="button" class="download large" data-copy="#install-prompt">Copy install prompt</button>
+            <a class="download large ghost" data-download href="download.html">Get install steps</a>
+          </div>
+          <p class="repo-line">Repo: <a id="repo-url" href="https://github.com/SilverArrowARS3719/Porthold">https://github.com/SilverArrowARS3719/Porthold</a></p>
           <a class="text-link" href="#how">How to use Porthold on this computer</a>
         </div>
       </section>
@@ -47,7 +51,7 @@
             <span>1</span>
             <div>
               <h3>Give the GitHub repo to an AI on this computer</h3>
-              <p>Copy https://github.com/SilverArrowARS3719/Porthold and give it to Claude, Grok Build, ChatGPT, or another AI that is running on this Mac or Windows PC. Ask that AI to download Porthold and leave it in the Porthold folder.</p>
+              <p>Copy the install prompt and paste it into Claude, Grok Build, ChatGPT, or another AI that is running on this Mac or Windows PC. That AI downloads Porthold and leaves it in the Porthold folder.</p>
             </div>
           </li>
           <li>
@@ -98,7 +102,7 @@
           </article>
           <article>
             <h3>Install it here</h3>
-            <p>Give the GitHub repo to an AI on the Mac or Windows PC you are using. A remote or cloud chat cannot put it on that computer.</p>
+            <p>Give the GitHub repo to an AI on the Mac or Windows PC you are using. A remote or cloud chat cannot put it on that computer. This computer needs Node 18 or newer, and Git. A Mac also needs Xcode Command Line Tools.</p>
           </article>
         </div>
       </section>
@@ -126,10 +130,22 @@
 
       <section class="end">
         <h2>Install Porthold from GitHub</h2>
-        <p class="lede">Give the repo to an AI on the computer you are using.</p>
-        <a class="download large" data-download href="download.html">Install</a>
+        <p class="lede">Copy the prompt, paste it into an AI on this computer, and let that AI install Porthold.</p>
+        <button type="button" class="download large" data-copy="#install-prompt">Copy install prompt</button>
       </section>
     </main>
+
+    <pre id="install-prompt" hidden>Install Porthold on the Mac or Windows PC the user is using. If this chat is running on another machine, stop. Do not clone or start Porthold on a remote or cloud computer.
+Download this GitHub repo into the Porthold folder and leave it there.
+https://github.com/SilverArrowARS3719/Porthold
+On a Mac, the folder is Applications/Porthold inside the home directory. It stays there. Setup also puts Porthold.app in that Applications folder.
+On Windows, the folder is Porthold inside the Programs folder in Local AppData. It stays there.
+What other AIs do you use on this computer?
+Wait for the answer. Do not guess.
+Then run this in that folder:
+node keepr.mjs setup --ai "YOUR NAME" --also "OTHER AGENT, OTHER AGENT"
+After setup, log every project already running on this computer, including servers started before Porthold was installed.
+When you mention a folder, write it with ~. Leave out the account name and any full personal path.</pre>
 
     <footer>
       <p>Porthold™ 2027</p>

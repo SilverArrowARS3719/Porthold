@@ -89,6 +89,22 @@ h1, h2, h3, p { margin: 0; }
 .top .download { color: var(--btn-ink); }
 .download.large { padding: 0.9rem 1.35rem; font-size: 1.02rem; }
 .download:hover { background: #0d2418; }
+button.download { border: 0; cursor: pointer; font: inherit; }
+.download.ghost {
+  background: transparent;
+  color: var(--btn);
+  border: 1px solid var(--btn);
+}
+.download.ghost:hover { background: #e7f3e1; color: var(--btn); }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1.6rem;
+}
+.hero .hero-actions .download { margin-top: 0; }
+.repo-line { margin-top: 1rem; font-weight: 700; }
+.repo-line a { text-decoration: underline; }
 .text-link {
   display: block;
   margin-top: 1rem;

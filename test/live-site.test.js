@@ -26,8 +26,8 @@ test("the live home page points at the Porthold GitHub repo", async () => {
 test("the live download page asks an AI to install from GitHub", async () => {
   const page = await get("/download.html");
   assert.equal(page.status, 200);
-  assert.match(page.text, /Install on Mac/);
-  assert.match(page.text, /Install on Windows/);
+  assert.match(page.text, /Copy install prompt/);
+  assert.match(page.text, /Copy GitHub URL/);
   assert.match(page.text, /What other AIs do you use on this computer\?/);
   assert.equal(page.text.includes("https://github.com/SilverArrowARS3719/Porthold"), true);
   assert.equal(/\bMCP\b/.test(page.text), false);
@@ -56,9 +56,9 @@ test("the live version feed stays on the website", async () => {
   const feed = await get("/version.json");
   assert.equal(feed.status, 200);
   const data = JSON.parse(feed.text);
-  assert.equal(data.version, "1.0.2");
-  assert.equal(data.windows, "https://github.com/SilverArrowARS3719/Porthold");
-  assert.equal(data.mac, "https://github.com/SilverArrowARS3719/Porthold");
+  assert.equal(data.version, "1.0.3");
+  assert.equal(data.windows, "https://github.com/SilverArrowARS3719/Porthold/archive/refs/heads/main.zip");
+  assert.equal(data.mac, "https://github.com/SilverArrowARS3719/Porthold/archive/refs/heads/main.zip");
 });
 
 test("a missing live page returns not found", async () => {
@@ -82,6 +82,6 @@ test("the live site scripts still choose the install label for each computer", a
   assert.equal(app.status, 200);
   assert.equal(boot.status, 200);
   assert.equal(os.status, 200);
-  assert.match(boot.text, /Install on Windows/);
-  assert.match(os.text, /Install on Mac/);
+  assert.match(boot.text, /Get Windows install steps/);
+  assert.match(os.text, /Get Mac install steps/);
 });

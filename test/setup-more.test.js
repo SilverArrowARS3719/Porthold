@@ -5,10 +5,14 @@ import test from "node:test";
 import { APP_ENTRIES, copyApp } from "../lib/install.js";
 import { homePlace, ruleDocuments } from "../lib/rules.js";
 import { askAgentsPrompt, downloadPrompt, otherAgentPrompt, usePrompt } from "../lib/setup.js";
-import { REPO_URL, UPDATE_FEED, WEBSITE_REPO } from "../lib/constants.js";
+import { REPO_URL, REPO_ZIP, UPDATE_FEED, WEBSITE_REPO } from "../lib/constants.js";
 
 test("the app repo URL is the Porthold GitHub repo", () => {
   assert.equal(REPO_URL, "https://github.com/SilverArrowARS3719/Porthold");
+});
+
+test("the update zip is the GitHub main archive", () => {
+  assert.equal(REPO_ZIP, "https://github.com/SilverArrowARS3719/Porthold/archive/refs/heads/main.zip");
 });
 
 test("the website repo URL is the Porthold website GitHub repo", () => {

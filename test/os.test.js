@@ -56,15 +56,15 @@ test("an empty browser stays other", () => {
 });
 
 test("the Mac install label is exact", () => {
-  assert.equal(downloadLabel("mac"), "Install on Mac");
+  assert.equal(downloadLabel("mac"), "Get Mac install steps");
 });
 
 test("the Windows install label is exact", () => {
-  assert.equal(downloadLabel("windows"), "Install on Windows");
+  assert.equal(downloadLabel("windows"), "Get Windows install steps");
 });
 
 test("an unknown computer still gets an install label", () => {
-  assert.equal(downloadLabel("other"), "Install");
+  assert.equal(downloadLabel("other"), "Get install steps");
 });
 
 test("os=mac overrides a Windows browser", () => {

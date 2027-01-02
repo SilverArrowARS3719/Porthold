@@ -256,7 +256,7 @@ test("22 the live install page points a Mac at GitHub", async () => {
   const response = await fetch(`${site}/download.html`, { cache: "no-store" });
   const text = await response.text();
   assert.equal(response.status, 200);
-  assert.match(text, /Install on Mac/);
+  assert.match(text, /Copy install prompt/);
   assert.equal(text.includes("https://github.com/SilverArrowARS3719/Porthold"), true);
 });
 
@@ -265,7 +265,7 @@ test("23 the live download page asks which other AIs are used", async () => {
   const response = await load().catch(load);
   const text = await response.text();
   assert.equal(response.status, 200);
-  assert.match(text, /Install on Windows/);
+  assert.match(text, /Copy GitHub URL/);
   assert.match(text, /What other AIs do you use on this computer\?/);
   assert.match(text, /Claude, Grok Build, ChatGPT/);
   assert.equal(/\bMCP\b/.test(text), false);

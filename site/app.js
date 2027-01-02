@@ -16,3 +16,23 @@ for (const link of document.querySelectorAll("[data-download]")) {
 for (const card of document.querySelectorAll("[data-choice]")) {
   card.classList.toggle("match", card.dataset.choice === os);
 }
+
+async function copyText(text, button) {
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+  } catch {
+    button.textContent = "Copy failed";
+  }
+  setTimeout(() => {
+    button.textContent = label;
+  }, 1400);
+}
+
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", () => {
+    const target = document.querySelector(button.getAttribute("data-copy"));
+    copyText((target?.textContent || button.getAttribute("data-copy-text") || "").trim(), button);
+  });
+}

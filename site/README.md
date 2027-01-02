@@ -2,7 +2,7 @@
 
 This is the install site for Porthold. Each computer keeps its own localhost port list. There is no account and no database.
 
-Open `index.html` to see the page. Give https://github.com/SilverArrowARS3719/Porthold to an AI on the Mac or Windows PC you are using. That AI downloads Porthold, asks which other AIs you use, and runs setup.
+Open `index.html` to see the page. Copy the install prompt and paste it into an AI on the Mac or Windows PC you are using. That AI downloads Porthold from https://github.com/SilverArrowARS3719/Porthold, asks which other AIs you use, and runs setup.
 
 How to use Porthold on this computer: give the GitHub repo to an AI on this computer, let that AI install it once, then open Porthold.
 
